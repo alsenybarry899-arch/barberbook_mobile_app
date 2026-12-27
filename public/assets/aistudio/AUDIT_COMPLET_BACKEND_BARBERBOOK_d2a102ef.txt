@@ -1,0 +1,5233 @@
+﻿
+============================================================
+1. INFORMATIONS GENERALES
+============================================================
+Projet : BarberBook
+Backend : NestJS
+ORM : Prisma
+Base de donnees : PostgreSQL
+Date de l'audit : 12/17/2026 11:39:58
+Chemin du projet : C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend
+Systeme : Microsoft Windows NT 10.0.26100.0
+PowerShell : 5.1.26100.8737
+
+============================================================
+2. ARBORESCENCE DU BACKEND
+============================================================
+.gitattributes
+.gitignore
+.oxlintrc.json
+.prettierrc
+AGENTS.md
+nest-cli.json
+package.json
+prisma7.config.ts
+README.md
+skills-lock.json
+tsconfig.build.json
+tsconfig.build.tsbuildinfo
+tsconfig.json
+vitest.config.e2e.ts
+vitest.config.ts
+.agents\skills\prisma-cli\SKILL.md
+.agents\skills\prisma-cli\references\agent-safety.md
+.agents\skills\prisma-cli\references\complete.md
+.agents\skills\prisma-cli\references\db-execute.md
+.agents\skills\prisma-cli\references\db-pull.md
+.agents\skills\prisma-cli\references\db-push.md
+.agents\skills\prisma-cli\references\db-seed.md
+.agents\skills\prisma-cli\references\debug.md
+.agents\skills\prisma-cli\references\dev.md
+.agents\skills\prisma-cli\references\format.md
+.agents\skills\prisma-cli\references\generate.md
+.agents\skills\prisma-cli\references\init.md
+.agents\skills\prisma-cli\references\mcp.md
+.agents\skills\prisma-cli\references\migrate-deploy.md
+.agents\skills\prisma-cli\references\migrate-dev.md
+.agents\skills\prisma-cli\references\migrate-diff.md
+.agents\skills\prisma-cli\references\migrate-reset.md
+.agents\skills\prisma-cli\references\migrate-resolve.md
+.agents\skills\prisma-cli\references\migrate-status.md
+.agents\skills\prisma-cli\references\studio.md
+.agents\skills\prisma-cli\references\validate.md
+.agents\skills\prisma-client-api\SKILL.md
+.agents\skills\prisma-client-api\references\client-methods.md
+.agents\skills\prisma-client-api\references\constructor.md
+.agents\skills\prisma-client-api\references\filters.md
+.agents\skills\prisma-client-api\references\model-queries.md
+.agents\skills\prisma-client-api\references\query-options.md
+.agents\skills\prisma-client-api\references\raw-queries.md
+.agents\skills\prisma-client-api\references\relations.md
+.agents\skills\prisma-client-api\references\transactions.md
+.agents\skills\prisma-compute\SKILL.md
+.agents\skills\prisma-compute\references\app-composer-setup.md
+.agents\skills\prisma-compute\references\app-framework-builds.md
+.agents\skills\prisma-compute\references\automation-create-prisma.md
+.agents\skills\prisma-compute\references\automation-rest-api.md
+.agents\skills\prisma-compute\references\cli-command-map.md
+.agents\skills\prisma-compute\references\debug-deploy-failures.md
+.agents\skills\prisma-compute\references\deploy-cli-and-ci.md
+.agents\skills\prisma-compute\references\deploy-existing-app.md
+.agents\skills\prisma-compute\references\deploy-on-push.md
+.agents\skills\prisma-compute\references\ops-services-and-config.md
+.agents\skills\prisma-compute\references\runtime-requirements.md
+.agents\skills\prisma-database-setup\SKILL.md
+.agents\skills\prisma-driver-adapter-implementation\SKILL.md
+.agents\skills\prisma-mongodb-upgrade\SKILL.md
+.agents\skills\prisma-mongodb-upgrade\references\client-api-mapping.md
+.agents\skills\prisma-mongodb-upgrade\references\decision-stay-or-migrate.md
+.agents\skills\prisma-mongodb-upgrade\references\migrations-mapping.md
+.agents\skills\prisma-mongodb-upgrade\references\schema-contract-mapping.md
+.agents\skills\prisma-mongodb-upgrade\references\verify-cutover-checklist.md
+.agents\skills\prisma-orm-setup\SKILL.md
+.agents\skills\prisma-orm-setup\references\v6-mongodb.md
+.agents\skills\prisma-orm-setup\references\v7-client-setup.md
+.agents\skills\prisma-orm-setup\references\v7-cockroachdb.md
+.agents\skills\prisma-orm-setup\references\v7-mysql.md
+.agents\skills\prisma-orm-setup\references\v7-postgresql.md
+.agents\skills\prisma-orm-setup\references\v7-prisma-postgres.md
+.agents\skills\prisma-orm-setup\references\v7-sqlite.md
+.agents\skills\prisma-orm-setup\references\v7-sqlserver.md
+.agents\skills\prisma-postgres\SKILL.md
+.agents\skills\prisma-postgres-setup\SKILL.md
+.agents\skills\prisma-postgres-setup\references\operations.md
+.agents\skills\prisma-postgres-setup\references\provisioning.md
+.agents\skills\prisma-postgres-setup\references\vercel-marketplace.md
+.agents\skills\prisma-postgres-upgrade\SKILL.md
+.agents\skills\prisma-postgres-upgrade\references\adopt-schema-and-migrations.md
+.agents\skills\prisma-postgres-upgrade\references\client-api-mapping.md
+.agents\skills\prisma-postgres-upgrade\references\verify-upgrade-checklist.md
+.agents\skills\prisma-upgrade-v7\SKILL.md
+.agents\skills\prisma-upgrade-v7\references\accelerate-users.md
+.agents\skills\prisma-upgrade-v7\references\driver-adapters.md
+.agents\skills\prisma-upgrade-v7\references\env-variables.md
+.agents\skills\prisma-upgrade-v7\references\esm-support.md
+.agents\skills\prisma-upgrade-v7\references\prisma-config.md
+.agents\skills\prisma-upgrade-v7\references\removed-features.md
+.agents\skills\prisma-upgrade-v7\references\schema-changes.md
+.backup-config-centralisation-20261210-151817\src\main.ts
+.backup-config-centralisation-20261210-151817\src\modules\authentification\authentification.module.ts
+.backup-config-centralisation-20261210-151817\src\modules\authentification\strategies\jwt.strategy.ts
+.backup-config-centralisation-20261210-151817\src\prisma\prisma.service.ts
+.backup-cors-20261210-154934\app.module.ts
+.backup-cors-20261210-154934\configuration.ts
+.backup-cors-20261210-154934\main.ts
+.backup-http-exception-filter-20261211-090827\http-exception.filter.ts
+.backup-response-interceptor-20261211-085734\response.interceptor.ts
+.backup-validation-config-20261210-152554\app.module.ts
+.backup-validation-config-20261210-152554\configuration.ts
+prisma\schema.prisma
+prisma\schema.prisma.backup
+prisma\seed.ts
+prisma\migrations\migration_lock.toml
+prisma\migrations\20261208224957_initial_setup\migration.sql
+prisma\migrations\20261209101749_telephone_obligatoire_email_facultatif\migration.sql
+prisma\migrations\20261209105619_ajout_version_jeton_utilisateur\migration.sql
+prisma\migrations\20261214090507_evolution_schema\migration.sql
+src\app.controller.spec.ts
+src\app.controller.ts
+src\app.module.ts
+src\app.module.ts.backup-validation
+src\app.service.ts
+src\main.ts
+src\main.ts.backup-validation
+src\common\filters\http-exception.filter.spec.ts
+src\common\filters\http-exception.filter.ts
+src\common\interceptors\response.interceptor.spec.ts
+src\common\interceptors\response.interceptor.ts
+src\config\configuration.ts
+src\modules\authentification\auth.controller.ts
+src\modules\authentification\auth.service.spec.ts
+src\modules\authentification\auth.service.ts
+src\modules\authentification\authentification.module.ts
+src\modules\authentification\authentification.module.ts.backup
+src\modules\authentification\jwt.constants.ts
+src\modules\authentification\jwt.integration.spec.ts
+src\modules\authentification\dto\connexion.dto.ts
+src\modules\authentification\dto\inscription.dto.ts
+src\modules\authentification\guards\jwt-auth.guard.ts
+src\modules\authentification\interfaces\jwt-payload.interface.ts
+src\modules\authentification\strategies\jwt.strategy.spec.ts
+src\modules\authentification\strategies\jwt.strategy.ts
+src\modules\authentification\strategies\jwt.strategy.ts.backup
+src\modules\authentification\strategies\jwt.strategy.ts.backup-select
+src\modules\authentification\strategies\jwt.strategy.ts.backup-validation
+src\modules\roles\role.utils.ts
+src\modules\roles\roles.controller.ts
+src\modules\roles\roles.module.ts
+src\modules\roles\roles.service.ts
+src\modules\roles\decorators\roles.decorator.ts
+src\modules\roles\guards\roles.guard.spec.ts
+src\modules\roles\guards\roles.guard.ts
+src\modules\roles\guards\roles.guard.ts.backup
+src\modules\roles\guards\roles.guard.ts.backup-tests
+src\modules\utilisateurs\utilisateurs.controller.spec.ts
+src\modules\utilisateurs\utilisateurs.controller.ts
+src\modules\utilisateurs\utilisateurs.module.ts
+src\modules\utilisateurs\utilisateurs.service.spec.ts
+src\modules\utilisateurs\utilisateurs.service.ts
+src\modules\utilisateurs\dto\pagination-utilisateurs.dto.ts
+src\modules\utilisateurs\dto\__tests__\pagination-utilisateurs.dto.spec.ts
+src\prisma\prisma.module.ts
+src\prisma\prisma.service.ts
+test\app.e2e-spec.ts
+
+Nombre total de fichiers recenses : 157
+
+============================================================
+3. DEPENDANCES ET CONFIGURATION DU PROJET
+============================================================
+
+------------------------------------------------------------
+FICHIER : package.json
+------------------------------------------------------------
+{
+  "name": "barberbook_backend",
+  "version": "0.0.1",
+  "description": "",
+  "author": "",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "nest build",
+    "deploy": "nest deploy",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:debug": "nest start --debug --watch",
+    "start:prod": "node dist/main",
+    "lint": "oxlint --type-aware src/ test/",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage",
+    "test:debug": "vitest --inspect-brk --no-file-parallelism",
+    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.0.1",
+    "@nestjs/config": "^12.1.1",
+    "@nestjs/core": "^12.0.1",
+    "@nestjs/jwt": "^12.0.5",
+    "@nestjs/observe": "^0.3.0",
+    "@nestjs/passport": "^12.0.2",
+    "@nestjs/platform-express": "^12.0.1",
+    "@nestjs/swagger": "^12.1.3",
+    "@nestjs/throttler": "^6.8.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcrypt": "^6.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "dotenv": "^18.0.10",
+    "helmet": "^8.3.0",
+    "joi": "^18.3.2",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.1",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.0",
+    "@nestjs/mau": "^0.2.6",
+    "@nestjs/schematics": "^12.0.0",
+    "@nestjs/testing": "^12.0.1",
+    "@types/bcrypt": "^6.0.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "@types/passport-jwt": "^4.0.2",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.0.0",
+    "@vitest/coverage-v8": "^4.1.2",
+    "oxlint": "^1.58.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "prettier": "^3.4.2",
+    "prisma": "^7.10.1",
+    "source-map-support": "^0.5.21",
+    "supertest": "^7.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.2"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
+  }
+}
+
+
+------------------------------------------------------------
+FICHIER : nest-cli.json
+------------------------------------------------------------
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "src",
+  "compilerOptions": {
+    "deleteOutDir": true
+  }
+}
+
+
+------------------------------------------------------------
+FICHIER : tsconfig.json
+------------------------------------------------------------
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "resolvePackageJsonExports": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "declaration": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2023",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "rootDir": ".",
+    "incremental": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "types": ["vitest/globals", "node"]
+  }
+}
+
+
+------------------------------------------------------------
+FICHIER : tsconfig.build.json
+------------------------------------------------------------
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src"
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+}
+
+
+============================================================
+4. CODE SOURCE NESTJS
+============================================================
+
+------------------------------------------------------------
+FICHIER : src\app.controller.spec.ts
+------------------------------------------------------------
+import { Test, TestingModule } from '@nestjs/testing';
+import { AppController } from './app.controller.js';
+import { AppService } from './app.service.js';
+
+describe('AppController', () => {
+  let appController: AppController;
+
+  beforeEach(async () => {
+    const app: TestingModule = await Test.createTestingModule({
+      controllers: [AppController],
+      providers: [AppService],
+    }).compile();
+
+    appController = app.get<AppController>(AppController);
+  });
+
+  describe('root', () => {
+    it('should return "Hello World!"', () => {
+      expect(appController.getHello()).toBe('Hello World!');
+    });
+  });
+});
+
+
+------------------------------------------------------------
+FICHIER : src\app.controller.ts
+------------------------------------------------------------
+import { Controller, Get } from '@nestjs/common';
+import { AppService } from './app.service.js';
+
+@Controller()
+export class AppController {
+  constructor(private readonly appService: AppService) {}
+
+  @Get()
+  getHello(): string {
+    return this.appService.getHello();
+  }
+}
+
+
+------------------------------------------------------------
+FICHIER : src\app.module.ts
+------------------------------------------------------------
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import Joi from 'joi';
+
+import { AppController } from './app.controller.js';
+import { AppService } from './app.service.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+import configuration from './config/configuration.js';
+
+import { RolesModule } from './modules/roles/roles.module.js';
+import { AuthentificationModule } from './modules/authentification/authentification.module.js';
+import { UtilisateursModule } from './modules/utilisateurs/utilisateurs.module.js';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [configuration],
+      envFilePath: '.env',
+      cache: true, 
+      validationSchema: Joi.object({
+        NODE_ENV: Joi.string()
+          .valid('development', 'production', 'test')
+          .required(),
+
+        PORT: Joi.number()
+          .integer()
+          .min(1)
+          .max(65535)
+          .default(3000),
+       // Validation apres celle de PORT : 
+       CORS_ORIGINS: Joi.string()
+  .custom((value, helpers) => {
+    const origins = value
+      .split(',')
+      .map((origin: string) => origin.trim());
+
+    if (origins.length === 0 || origins.some((origin: string) => !origin)) {
+      return helpers.error('any.invalid');
+    }
+
+    try {
+      for (const origin of origins) {
+        const parsed = new URL(origin);
+
+        if (
+          !['http:', 'https:'].includes(parsed.protocol) ||
+          parsed.origin !== origin
+        ) {
+          return helpers.error('any.invalid');
+        }
+      }
+    } catch {
+      return helpers.error('any.invalid');
+    }
+
+    return value;
+  })
+  .required()
+  .messages({
+    'any.invalid':
+      'CORS_ORIGINS doit contenir uniquement des origines HTTP ou HTTPS valides, séparées par des virgules.',
+  }),
+        DATABASE_URL: Joi.string()
+          .uri({
+            scheme: ['postgres', 'postgresql'],
+          })
+          .required(),
+
+        JWT_SECRET: Joi.string()
+          .min(32)
+          .invalid('your_jwt_secret_here')
+          .required(),
+
+        JWT_REFRESH_SECRET: Joi.string()
+          .min(32)
+          .invalid('your_jwt_refresh_secret_here')
+          .required(),
+      }).custom((value, helpers) => {
+        if (value.JWT_SECRET === value.JWT_REFRESH_SECRET) {
+          return helpers.error('object.custom');
+        }
+
+        return value;
+      }).messages({
+        'object.custom':
+          'JWT_SECRET et JWT_REFRESH_SECRET doivent être différents.',
+      }),
+    }),
+
+    PrismaModule,
+    RolesModule,
+    AuthentificationModule,
+    UtilisateursModule,
+  ],
+
+  controllers: [AppController],
+
+  providers: [AppService],
+})
+export class AppModule {}
+
+
+------------------------------------------------------------
+FICHIER : src\app.service.ts
+------------------------------------------------------------
+import { Injectable } from '@nestjs/common';
+
+@Injectable()
+export class AppService {
+  getHello(): string {
+    return 'Hello World!';
+  }
+}
+
+
+------------------------------------------------------------
+FICHIER : src\main.ts
+------------------------------------------------------------
+import { NestFactory } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
+import { ValidationPipe } from '@nestjs/common';
+
+import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
+
+import helmet from 'helmet';
+
+import {
+  SwaggerModule,
+  DocumentBuilder,
+} from '@nestjs/swagger';
+
+import { AppModule } from './app.module.js';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  // Récupération de la configuration centralisée.
+  const configService = app.get(ConfigService);
+
+  const environment =
+    configService.getOrThrow<string>('app.environment');
+
+  const port =
+    configService.getOrThrow<number>('app.port');
+  //Apres la recupération du port 
+  const allowedOrigins =
+  configService.getOrThrow<string[]>('cors.origins');
+  // Sécurité HTTP.
+  app.use(helmet());
+
+  // Configuration CORS.
+app.enableCors({
+  origin: allowedOrigins,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+  credentials: false,
+});
+  // Préfixe global de l'API.
+  app.setGlobalPrefix('api/v1');
+
+  // Validation globale des données.
+ // Validation globale des données reçues par l'API.
+app.useGlobalPipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    forbidUnknownValues: true,
+    transform: true,
+  }),
+);
+
+  // Gestion globale des erreurs HTTP.
+  app.useGlobalFilters(new HttpExceptionFilter());
+
+  // Standardisation globale des réponses.
+  app.useGlobalInterceptors(new ResponseInterceptor());
+
+  // Configuration de Swagger.
+  if (environment !== 'production') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('BarberBook API')
+      .setDescription(
+        "Documentation officielle de l'API REST BarberBook.",
+      )
+      .setVersion('1.0.0')
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+        'access-token',
+      )
+      .build();
+
+    const document = SwaggerModule.createDocument(
+      app,
+      swaggerConfig,
+    );
+
+    SwaggerModule.setup('api/v1/docs', app, document, {
+      customSiteTitle: 'BarberBook API Documentation',
+    });
+  }
+
+  // Gestion de l'arrêt du serveur.
+  app.enableShutdownHooks();
+
+  // Démarrage du serveur.
+  await app.listen(port);
+
+  console.log(`Serveur BarberBook démarré sur le port ${port}`);
+}
+
+await bootstrap();
+
+
+------------------------------------------------------------
+FICHIER : src\common\filters\http-exception.filter.spec.ts
+------------------------------------------------------------
+import {
+  ArgumentsHost,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { HttpExceptionFilter } from './http-exception.filter.js';
+
+describe('HttpExceptionFilter', () => {
+  const filter = new HttpExceptionFilter();
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const createArgumentsHost = () => {
+    const response = {
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn(),
+    };
+
+    const request = {
+      method: 'GET',
+      path: '/api/v1/utilisateurs',
+      url: '/api/v1/utilisateurs?email=test@example.com',
+    };
+
+    const host = {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => request,
+      }),
+    } as unknown as ArgumentsHost;
+
+    return { host, response };
+  };
+
+  it('doit gÃ©rer une erreur HTTP 400', () => {
+    const { host, response } = createArgumentsHost();
+
+    const exception = new HttpException(
+      {
+        message: [
+          'Adresse email invalide.',
+          'Mot de passe trop court.',
+        ],
+      },
+      HttpStatus.BAD_REQUEST,
+    );
+
+    filter.catch(exception, host);
+
+    expect(response.status).toHaveBeenCalledWith(400);
+
+    expect(response.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        statusCode: 400,
+        path: '/api/v1/utilisateurs',
+        message: [
+          'Adresse email invalide.',
+          'Mot de passe trop court.',
+        ],
+      }),
+    );
+  });
+
+  it('doit gÃ©rer une erreur HTTP 401', () => {
+    const { host, response } = createArgumentsHost();
+
+    filter.catch(new UnauthorizedException(), host);
+
+    expect(response.status).toHaveBeenCalledWith(401);
+
+    expect(response.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        statusCode: 401,
+        message: 'Unauthorized',
+      }),
+    );
+  });
+
+  it('doit gÃ©rer une erreur HTTP 403', () => {
+    const { host, response } = createArgumentsHost();
+
+    filter.catch(new ForbiddenException(), host);
+
+    expect(response.status).toHaveBeenCalledWith(403);
+
+    expect(response.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        statusCode: 403,
+        message: 'Forbidden',
+      }),
+    );
+  });
+
+  it('doit gÃ©rer une erreur HTTP 404', () => {
+    const { host, response } = createArgumentsHost();
+
+    filter.catch(new NotFoundException(), host);
+
+    expect(response.status).toHaveBeenCalledWith(404);
+
+    expect(response.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        statusCode: 404,
+        message: 'Not Found',
+      }),
+    );
+  });
+
+  it('doit masquer les dÃ©tails des erreurs internes HTTP 500', () => {
+    const { host, response } = createArgumentsHost();
+
+    const loggerSpy = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+
+    const exception = new Error(
+      'DÃ©tails internes de PostgreSQL',
+    );
+
+    filter.catch(exception, host);
+
+    expect(response.status).toHaveBeenCalledWith(500);
+
+    expect(response.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        success: false,
+        statusCode: 500,
+        message: 'Une erreur interne est survenue.',
+      }),
+    );
+
+    expect(loggerSpy).toHaveBeenCalled();
+  });
+
+  it('doit ajouter un timestamp valide', () => {
+    const { host, response } = createArgumentsHost();
+
+    filter.catch(new NotFoundException(), host);
+
+    const body = response.json.mock.calls[0][0] as {
+      timestamp: string;
+    };
+
+    expect(Date.parse(body.timestamp)).not.toBeNaN();
+  });
+});
+
+------------------------------------------------------------
+FICHIER : src\common\filters\http-exception.filter.ts
+------------------------------------------------------------
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
+
+import type { Request, Response } from 'express';
+
+@Catch()
+export class HttpExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(HttpExceptionFilter.name);
+
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const context = host.switchToHttp();
+
+    const response = context.getResponse<Response>();
+    const request = context.getRequest<Request>();
+
+    // DÃ©terminer le statut HTTP.
+    const status =
+      exception instanceof HttpException
+        ? exception.getStatus()
+        : HttpStatus.INTERNAL_SERVER_ERROR;
+
+    // Message gÃ©nÃ©rique par dÃ©faut.
+    let message: string | string[] =
+      status >= HttpStatus.INTERNAL_SERVER_ERROR
+        ? 'Une erreur interne est survenue.'
+        : 'Une erreur est survenue.';
+
+    // Extraire uniquement le message utile d'une HttpException.
+    if (exception instanceof HttpException) {
+      const exceptionResponse = exception.getResponse();
+
+      if (typeof exceptionResponse === 'string') {
+        message = exceptionResponse;
+      } else if (
+        typeof exceptionResponse === 'object' &&
+        exceptionResponse !== null &&
+        'message' in exceptionResponse
+      ) {
+        const exceptionMessage = exceptionResponse.message;
+
+        if (typeof exceptionMessage === 'string') {
+          message = exceptionMessage;
+        } else if (
+          Array.isArray(exceptionMessage) &&
+          exceptionMessage.every(
+            (item): item is string => typeof item === 'string',
+          )
+        ) {
+          message = exceptionMessage;
+        }
+      }
+    }
+
+    // Journaliser uniquement les erreurs serveur (500 et plus).
+    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      this.logger.error(
+        `${request.method} ${request.path} - HTTP ${status}`,
+        exception instanceof Error
+          ? exception.stack
+          : String(exception),
+      );
+    }
+
+    // Retourner une rÃ©ponse d'erreur standardisÃ©e.
+    response.status(status).json({
+      success: false,
+      statusCode: status,
+      timestamp: new Date().toISOString(),
+      path: request.path,
+      message,
+    });
+  }
+}
+
+------------------------------------------------------------
+FICHIER : src\common\interceptors\response.interceptor.spec.ts
+------------------------------------------------------------
+import {
+  CallHandler,
+  ExecutionContext,
+} from '@nestjs/common';
+
+import { lastValueFrom, of } from 'rxjs';
+import { describe, expect, it } from 'vitest';
+
+import { ResponseInterceptor } from './response.interceptor.js';
+
+describe('ResponseInterceptor', () => {
+  const interceptor = new ResponseInterceptor();
+
+  const createExecutionContext = (statusCode = 200) =>
+    ({
+      switchToHttp: () => ({
+        getResponse: () => ({
+          statusCode,
+        }),
+      }),
+    }) as unknown as ExecutionContext;
+
+  const createCallHandler = (data: unknown) =>
+    ({
+      handle: () => of(data),
+    }) as CallHandler<unknown>;
+
+  it('doit standardiser une rÃ©ponse positive', async () => {
+    const context = createExecutionContext(200);
+
+    const handler = createCallHandler({
+      id: 1,
+      nom: 'Barry',
+    });
+
+    const result = await lastValueFrom(
+      interceptor.intercept(context, handler),
+    );
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: true,
+        statusCode: 200,
+        message: 'OpÃ©ration effectuÃ©e avec succÃ¨s.',
+        data: {
+          id: 1,
+          nom: 'Barry',
+        },
+      }),
+    );
+  });
+
+  it('doit extraire le message mÃ©tier', async () => {
+    const context = createExecutionContext(201);
+
+    const handler = createCallHandler({
+      message: 'Compte crÃ©Ã© avec succÃ¨s.',
+      access_token: 'token-test',
+      token_type: 'Bearer',
+    });
+
+    const result = await lastValueFrom(
+      interceptor.intercept(context, handler),
+    );
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: true,
+        statusCode: 201,
+        message: 'Compte crÃ©Ã© avec succÃ¨s.',
+        data: {
+          access_token: 'token-test',
+          token_type: 'Bearer',
+        },
+      }),
+    );
+  });
+
+  it('doit retourner data Ã  null lorsquâ€™il ne reste aucune donnÃ©e', async () => {
+    const context = createExecutionContext(200);
+
+    const handler = createCallHandler({
+      message: 'DÃ©connexion rÃ©ussie.',
+    });
+
+    const result = await lastValueFrom(
+      interceptor.intercept(context, handler),
+    );
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: true,
+        statusCode: 200,
+        message: 'DÃ©connexion rÃ©ussie.',
+        data: null,
+      }),
+    );
+  });
+
+  it('doit conserver les tableaux dans data', async () => {
+    const context = createExecutionContext(200);
+
+    const handler = createCallHandler([
+      { id: 1 },
+      { id: 2 },
+    ]);
+
+    const result = await lastValueFrom(
+      interceptor.intercept(context, handler),
+    );
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        success: true,
+        statusCode: 200,
+        data: [
+          { id: 1 },
+          { id: 2 },
+        ],
+      }),
+    );
+  });
+
+  it('doit ajouter un timestamp valide', async () => {
+    const context = createExecutionContext(200);
+
+    const handler = createCallHandler({
+      id: 1,
+    });
+
+    const result = await lastValueFrom(
+      interceptor.intercept(context, handler),
+    );
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        timestamp: expect.any(String),
+      }),
+    );
+
+    expect(
+      Date.parse((result as { timestamp: string }).timestamp),
+    ).not.toBeNaN();
+  });
+});
+
+------------------------------------------------------------
+FICHIER : src\common\interceptors\response.interceptor.ts
+------------------------------------------------------------
+import {
+  CallHandler,
+  ExecutionContext,
+  Injectable,
+  NestInterceptor,
+} from '@nestjs/common';
+
+import { Observable, map } from 'rxjs';
+
+interface ReponseMetier {
+  message?: string;
+  [key: string]: unknown;
+}
+
+@Injectable()
+export class ResponseInterceptor<T>
+  implements NestInterceptor<T, object>
+{
+  intercept(
+    context: ExecutionContext,
+    next: CallHandler<T>,
+  ): Observable<object> {
+    const response = context.switchToHttp().getResponse<{
+      statusCode: number;
+    }>();
+
+    const statusCode = response.statusCode;
+
+    return next.handle().pipe(
+      map((resultat: T) => {
+        let message = 'OpÃ©ration effectuÃ©e avec succÃ¨s.';
+        let data: unknown = resultat;
+
+        // Extraire le message mÃ©tier lorsqu'il existe.
+        if (
+          resultat !== null &&
+          typeof resultat === 'object' &&
+          !Array.isArray(resultat) &&
+          'message' in resultat
+        ) {
+          const resultatMetier = resultat as ReponseMetier;
+
+          if (typeof resultatMetier.message === 'string') {
+            message = resultatMetier.message;
+
+            const { message: _message, ...donnees } =
+              resultatMetier;
+
+            data =
+              Object.keys(donnees).length > 0
+                ? donnees
+                : null;
+          }
+        }
+
+        // Construire la rÃ©ponse HTTP standardisÃ©e.
+        return {
+          success: true,
+          statusCode,
+          message,
+          data,
+          timestamp: new Date().toISOString(),
+        };
+      }),
+    );
+  }
+}
+
+------------------------------------------------------------
+FICHIER : src\config\configuration.ts
+------------------------------------------------------------
+export default () => ({
+  app: {
+    port: Number(process.env.PORT ?? 3000),
+    environment: process.env.NODE_ENV ?? 'development',
+  },
+
+  cors: {
+    origins: (process.env.CORS_ORIGINS ?? '')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  },
+
+  database: {
+    url: process.env.DATABASE_URL,
+  },
+
+  authentication: {
+    jwtSecret: process.env.JWT_SECRET,
+    jwtRefreshSecret: process.env.JWT_REFRESH_SECRET,
+  },
+});
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\auth.controller.ts
+------------------------------------------------------------
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+
+import { AuthService } from './auth.service.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+
+import { InscriptionDto } from './dto/inscription.dto.js';
+import { ConnexionDto } from './dto/connexion.dto.js';
+import { ThrottlerGuard } from '@nestjs/throttler';
+
+@Controller('authentification')
+export class AuthController {
+  constructor(
+    private readonly authService: AuthService,
+  ) {}
+
+  /**
+   * Inscription d'un nouvel utilisateur.
+   */
+  @Post('inscription')
+  @HttpCode(HttpStatus.CREATED)
+  inscription(@Body() dto: InscriptionDto) {
+    return this.authService.inscription(dto);
+  }
+
+  /**
+   * Connexion d'un utilisateur.
+   */
+ @Post('connexion')
+@UseGuards(ThrottlerGuard)
+@HttpCode(HttpStatus.OK)
+connexion(@Body() dto: ConnexionDto) {
+  return this.authService.connexion(dto);
+}
+
+  /**
+   * Afficher le profil de l'utilisateur connectÃ©.
+   */
+  @Get('profil')
+  @UseGuards(JwtAuthGuard)
+  profil(
+    @Req() request: {
+      user: {
+        utilisateurId: string;
+      };
+    },
+  ) {
+    return this.authService.profil(request.user.utilisateurId);
+  }
+
+  /**
+   * DÃ©connexion de l'utilisateur.
+   */
+  @Post('deconnexion')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  deconnexion(
+    @Req() request: {
+      user: {
+        utilisateurId: string;
+      };
+    },
+  ) {
+    return this.authService.deconnexion(request.user.utilisateurId);
+  }
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\auth.service.spec.ts
+------------------------------------------------------------
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import * as bcrypt from 'bcrypt';
+
+import { AuthService } from './auth.service.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import type { ConnexionDto } from './dto/connexion.dto.js';
+
+vi.mock('bcrypt', () => ({
+  compare: vi.fn(),
+}));
+
+describe('AuthService - connexion', () => {
+  const HASH_FICTIF =
+    '$2b$12$952v9dVUzK34w8MbiXW53OXUtqAiz/nAvlSubNjkhnzJ4VwCwnfsa';
+  const compareMock = vi.spyOn(bcrypt, 'compare');
+  const utilisateurMock = {
+    id: 'user-123',
+    nom: 'Barry',
+    prenom: 'Alseny',
+    adresse_email: 'alseny@example.com',
+    telephone: '620000000',
+    mot_de_passe_hash: '$2b$12$hashUtilisateur',
+    est_actif: true,
+    version_jeton: 0,
+    roles: [
+      {
+        role: {
+          code: 'CLIENT',
+        },
+      },
+    ],
+  };
+
+  const prismaMock = {
+    utilisateur: {
+      findUnique: vi.fn(),
+    },
+  };
+
+  const jwtServiceMock = {
+    signAsync: vi.fn(),
+  };
+
+  let authService: AuthService;
+
+  const dto: ConnexionDto = {
+    adresse_email: 'alseny@example.com',
+    mot_de_passe: 'MotDePasse123!',
+  };
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    compareMock.mockReset();
+    authService = new AuthService(
+      prismaMock as unknown as PrismaService,
+      jwtServiceMock as unknown as JwtService,
+      {} as ConfigService,
+    );
+  });
+
+  it('doit utiliser le hash fictif si le compte est inexistant', async () => {
+    prismaMock.utilisateur.findUnique.mockResolvedValue(null);
+
+    compareMock.mockImplementation(async () => false);
+
+    await expect(authService.connexion(dto)).rejects.toThrow(
+      UnauthorizedException,
+    );
+
+    expect(bcrypt.compare).toHaveBeenCalledWith(
+      dto.mot_de_passe,
+      HASH_FICTIF,
+    );
+
+    expect(jwtServiceMock.signAsync).not.toHaveBeenCalled();
+  });
+
+  it('doit comparer le mot de passe avant de refuser un compte dÃ©sactivÃ©', async () => {
+    prismaMock.utilisateur.findUnique.mockResolvedValue({
+      ...utilisateurMock,
+      est_actif: false,
+    });
+
+    compareMock.mockImplementation(async () => true);
+
+    await expect(authService.connexion(dto)).rejects.toThrow(
+      UnauthorizedException,
+    );
+
+    expect(bcrypt.compare).toHaveBeenCalledWith(
+      dto.mot_de_passe,
+      utilisateurMock.mot_de_passe_hash,
+    );
+
+    expect(jwtServiceMock.signAsync).not.toHaveBeenCalled();
+  });
+
+  it('doit refuser un mot de passe incorrect', async () => {
+    prismaMock.utilisateur.findUnique.mockResolvedValue(
+      utilisateurMock,
+    );
+
+    compareMock.mockImplementation(async () => false);
+
+    await expect(authService.connexion(dto)).rejects.toThrow(
+      'Identifiants incorrects.',
+    );
+
+    expect(jwtServiceMock.signAsync).not.toHaveBeenCalled();
+  });
+
+  it('doit connecter un utilisateur avec des identifiants corrects', async () => {
+    prismaMock.utilisateur.findUnique.mockResolvedValue(
+      utilisateurMock,
+    );
+
+    compareMock.mockImplementation(async () => true);
+
+    jwtServiceMock.signAsync.mockResolvedValue('fake-jwt-token');
+
+    const resultat = await authService.connexion(dto);
+
+    expect(jwtServiceMock.signAsync).toHaveBeenCalledWith({
+      sub: utilisateurMock.id,
+      roles: ['CLIENT'],
+      version_jeton: utilisateurMock.version_jeton,
+    });
+
+    expect(resultat).toEqual(
+      expect.objectContaining({
+        message: 'Connexion rÃ©ussie.',
+        access_token: 'fake-jwt-token',
+        token_type: 'Bearer',
+        expires_in: 900,
+      }),
+    );
+
+    expect(resultat.utilisateur).toEqual(
+      expect.objectContaining({
+        id: utilisateurMock.id,
+        nom: utilisateurMock.nom,
+        prenom: utilisateurMock.prenom,
+        roles: ['CLIENT'],
+      }),
+    );
+  });
+});
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\auth.service.ts
+------------------------------------------------------------
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import * as bcrypt from 'bcrypt';
+
+import { PrismaService } from '../../prisma/prisma.service.js';
+
+import { InscriptionDto } from './dto/inscription.dto.js';
+import { ConnexionDto } from './dto/connexion.dto.js';
+
+import type { JwtPayload } from './interfaces/jwt-payload.interface.js';
+import type { RoleCode } from '../roles/decorators/roles.decorator.js';
+import { estRoleAutorise } from '../roles/role.utils.js';
+import { JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS } from './jwt.constants.js';
+
+// Hash bcrypt fictif utilisÃ© pour les connexions avec un compte inexistant.
+const HASH_BCRYPT_FICTIF =
+  '$2b$12$952v9dVUzK34w8MbiXW53OXUtqAiz/nAvlSubNjkhnzJ4VwCwnfsa';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  /**
+   * Inscription d'un nouvel utilisateur.
+   */
+  /**
+ * Inscription d'un nouvel utilisateur.
+ */
+async inscription(dto: InscriptionDto) {
+  // VÃ©rification de la limite de bcrypt : 72 octets.
+if (Buffer.byteLength(dto.mot_de_passe, 'utf8') > 72) {
+  throw new BadRequestException(
+    'Le mot de passe ne doit pas dÃ©passer 72 octets.',
+  );
+}
+
+  // VÃ©rifier si le numÃ©ro de tÃ©lÃ©phone existe dÃ©jÃ .
+  const telephoneExistant = await this.prisma.utilisateur.findUnique({
+    where: {
+      telephone: dto.telephone,
+    },
+  });
+
+  if (telephoneExistant) {
+    throw new ConflictException(
+      'Ce numÃ©ro de tÃ©lÃ©phone est dÃ©jÃ  utilisÃ©.',
+    );
+  }
+
+  // VÃ©rifier l'adresse e-mail uniquement si elle est renseignÃ©e.
+  if (dto.adresse_email) {
+    const emailExistant = await this.prisma.utilisateur.findUnique({
+      where: {
+        adresse_email: dto.adresse_email,
+      },
+    });
+
+    if (emailExistant) {
+      throw new ConflictException(
+        'Cette adresse e-mail est dÃ©jÃ  utilisÃ©e.',
+      );
+    }
+  }
+
+  // RÃ©cupÃ©rer le rÃ´le CLIENT.
+  const roleClient = await this.prisma.role.findUnique({
+    where: {
+      code: 'CLIENT',
+    },
+  });
+
+  if (!roleClient) {
+    throw new InternalServerErrorException(
+      'Le rÃ´le CLIENT n\'est pas initialisÃ©.',
+    );
+  }
+
+  // Chiffrer le mot de passe avec bcrypt.
+  const motDePasseHash = await bcrypt.hash(dto.mot_de_passe, 12);
+
+  try {
+    // CrÃ©er l'utilisateur et son attribution de rÃ´le.
+    const utilisateur = await this.prisma.$transaction(async (tx) => {
+      const nouvelUtilisateur = await tx.utilisateur.create({
+        data: {
+          nom: dto.nom,
+          prenom: dto.prenom,
+          adresse_email: dto.adresse_email ?? null,
+          telephone: dto.telephone,
+          mot_de_passe_hash: motDePasseHash,
+        },
+      });
+
+      await tx.utilisateurRole.create({
+        data: {
+          utilisateur_id: nouvelUtilisateur.id,
+          role_id: roleClient.id,
+        },
+      });
+
+      return nouvelUtilisateur;
+    });
+
+    // PrÃ©parer le contenu du JWT.
+  // PrÃ©parer le contenu du JWT.
+const payload: JwtPayload = {
+  sub: utilisateur.id,
+  roles: ['CLIENT'],
+  version_jeton: utilisateur.version_jeton,
+};
+
+    // GÃ©nÃ©rer le token d'accÃ¨s.
+    const accessToken = await this.jwtService.signAsync(payload);
+
+    // Retourner les informations publiques.
+    return {
+      message: 'Compte crÃ©Ã© avec succÃ¨s.',
+      access_token: accessToken,
+      token_type: 'Bearer',
+     expires_in: JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS,
+      utilisateur: {
+        id: utilisateur.id,
+        nom: utilisateur.nom,
+        prenom: utilisateur.prenom,
+        adresse_email: utilisateur.adresse_email,
+        telephone: utilisateur.telephone,
+      },
+    };
+  } catch (error: unknown) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === 'P2002'
+    ) {
+      throw new ConflictException(
+        'Cette adresse e-mail ou ce numÃ©ro de tÃ©lÃ©phone est dÃ©jÃ  utilisÃ©.',
+      );
+    }
+
+    throw error;
+  }
+}
+  /**
+   * Connexion d'un utilisateur existant.
+   */
+ /**
+ * Connexion d'un utilisateur existant.
+ */
+async connexion(dto: ConnexionDto) {
+  // VÃ©rifier qu'un seul identifiant est fourni.
+  const emailFourni = Boolean(dto.adresse_email);
+  const telephoneFourni = Boolean(dto.telephone);
+
+  if (emailFourni === telephoneFourni) {
+    throw new BadRequestException(
+      'Veuillez fournir un seul identifiant : adresse e-mail ou numÃ©ro de tÃ©lÃ©phone.',
+    );
+  }
+
+  // VÃ©rifier la limite maximale acceptÃ©e par bcrypt.
+  if (Buffer.byteLength(dto.mot_de_passe, 'utf8') > 72) {
+    throw new UnauthorizedException('Identifiants incorrects.');
+  }
+
+  // Rechercher l'utilisateur avec ses rÃ´les.
+  const utilisateur = await this.prisma.utilisateur.findUnique({
+    where: emailFourni
+      ? { adresse_email: dto.adresse_email! }
+      : { telephone: dto.telephone! },
+    include: {
+      roles: {
+        include: {
+          role: true,
+        },
+      },
+    },
+  });
+
+  // Utiliser un hash fictif si le compte n'existe pas.
+  const hashAComparer =
+    utilisateur?.mot_de_passe_hash ?? HASH_BCRYPT_FICTIF;
+
+  // Effectuer systÃ©matiquement la comparaison bcrypt.
+  const motDePasseValide = await bcrypt.compare(
+    dto.mot_de_passe,
+    hashAComparer,
+  );
+
+  // Refuser les identifiants incorrects ou les comptes dÃ©sactivÃ©s.
+  if (
+    !utilisateur ||
+    !utilisateur.est_actif ||
+    !motDePasseValide
+  ) {
+    throw new UnauthorizedException('Identifiants incorrects.');
+  }
+
+  // RÃ©cupÃ©rer les codes de rÃ´les attribuÃ©s Ã  l'utilisateur.
+  const rolesBruts = utilisateur.roles.map(
+    (utilisateurRole) => utilisateurRole.role.code,
+  );
+
+  // Un compte doit possÃ©der au moins un rÃ´le.
+  if (rolesBruts.length === 0) {
+    throw new InternalServerErrorException(
+      'Aucun rÃ´le valide nâ€™est attribuÃ© Ã  ce compte.',
+    );
+  }
+
+  // VÃ©rifier chaque rÃ´le.
+  if (!rolesBruts.every(estRoleAutorise)) {
+    throw new InternalServerErrorException(
+      'Un ou plusieurs rÃ´les attribuÃ©s Ã  ce compte sont invalides.',
+    );
+  }
+
+  // AprÃ¨s validation, TypeScript reconnaÃ®t les valeurs comme RoleCode.
+  const roles: RoleCode[] = rolesBruts;
+
+  // PrÃ©parer le contenu du JWT.
+  const payload: JwtPayload = {
+    sub: utilisateur.id,
+    roles,
+    version_jeton: utilisateur.version_jeton,
+  };
+
+  // GÃ©nÃ©rer le token d'accÃ¨s.
+  const accessToken = await this.jwtService.signAsync(payload);
+
+  // Retourner les informations publiques.
+  return {
+    message: 'Connexion rÃ©ussie.',
+    access_token: accessToken,
+    token_type: 'Bearer',
+    expires_in: JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS,
+    utilisateur: {
+      id: utilisateur.id,
+      nom: utilisateur.nom,
+      prenom: utilisateur.prenom,
+      adresse_email: utilisateur.adresse_email,
+      telephone: utilisateur.telephone,
+      roles,
+    },
+  };
+}
+/**
+ * RÃ©cupÃ©rer le profil de l'utilisateur connectÃ©.
+ */
+async profil(utilisateurId: string) {
+  const utilisateur = await this.prisma.utilisateur.findUnique({
+    where: {
+      id: utilisateurId,
+    },
+    select: {
+      id: true,
+      nom: true,
+      prenom: true,
+      adresse_email: true,
+      telephone: true,
+      photo_url: true,
+      est_actif: true,
+      email_verifie: true,
+      telephone_verifie: true,
+      date_creation: true,
+      roles: {
+        select: {
+          role: {
+            select: {
+              code: true,
+              nom: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!utilisateur || !utilisateur.est_actif) {
+    throw new NotFoundException('Utilisateur introuvable.');
+  }
+
+  return {
+    id: utilisateur.id,
+    nom: utilisateur.nom,
+    prenom: utilisateur.prenom,
+    adresse_email: utilisateur.adresse_email,
+    telephone: utilisateur.telephone,
+    photo_url: utilisateur.photo_url,
+    email_verifie: utilisateur.email_verifie,
+    telephone_verifie: utilisateur.telephone_verifie,
+    date_creation: utilisateur.date_creation,
+    roles: utilisateur.roles.map((utilisateurRole) => ({
+      code: utilisateurRole.role.code,
+      nom: utilisateurRole.role.nom,
+    })),
+  };
+}
+/**
+ * DÃ©connexion de l'utilisateur.
+ * RÃ©voque tous ses jetons JWT actuellement actifs.
+ */
+async deconnexion(utilisateurId: string) {
+ const resultat = await this.prisma.utilisateur.updateMany({
+  where: {
+    id: utilisateurId,
+  },
+  data: {
+    version_jeton: {
+      increment: 1,
+    },
+  },
+});
+
+if (resultat.count === 0) {
+  throw new NotFoundException('Utilisateur introuvable.');
+}
+
+  return {
+    message: 'DÃ©connexion rÃ©ussie.',
+  };
+}
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\authentification.module.ts
+------------------------------------------------------------
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+
+import { PrismaModule } from '../../prisma/prisma.module.js';
+import { RolesModule } from '../roles/roles.module.js';
+
+import { JwtStrategy } from './strategies/jwt.strategy.js';
+import { AuthService } from './auth.service.js';
+import { AuthController } from './auth.controller.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { JWT_ACCESS_TOKEN_EXPIRES_IN } from './jwt.constants.js';
+import { ThrottlerModule } from '@nestjs/throttler';
+@Module({
+ imports: [
+  PrismaModule,
+  RolesModule,
+
+  PassportModule.register({
+    defaultStrategy: 'jwt',
+  }),
+
+  ThrottlerModule.forRoot([
+    {
+      ttl: 60_000,
+      limit: 5,
+    },
+  ]),
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.getOrThrow<string>(
+          'authentication.jwtSecret',
+        ),
+        signOptions: {
+         expiresIn: JWT_ACCESS_TOKEN_EXPIRES_IN,
+          algorithm: 'HS256',
+        },
+      }),
+    }),
+  ],
+
+  providers: [
+    JwtStrategy,
+    AuthService,
+    JwtAuthGuard,
+  ],
+
+  exports: [
+    JwtModule,
+    PassportModule,
+    JwtAuthGuard,
+  ],
+
+  controllers: [AuthController],
+})
+export class AuthentificationModule {}
+
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\jwt.constants.ts
+------------------------------------------------------------
+// DurÃ©e de validitÃ© du jeton d'accÃ¨s JWT.
+export const JWT_ACCESS_TOKEN_EXPIRES_IN = '15m';
+
+// DurÃ©e de validitÃ© exprimÃ©e en secondes.
+export const JWT_ACCESS_TOKEN_EXPIRES_IN_SECONDS = 15 * 60;
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\jwt.integration.spec.ts
+------------------------------------------------------------
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+
+import { Test } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+
+import { PassportModule } from '@nestjs/passport';
+import { JwtModule } from '@nestjs/jwt';
+
+import { ConfigService } from '@nestjs/config';
+
+import request from 'supertest';
+import jwt from 'jsonwebtoken';
+
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+
+import { JwtStrategy } from './strategies/jwt.strategy.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { ThrottlerModule } from '@nestjs/throttler';
+
+const SECRET = 'secret-de-test-suffisamment-long-pour-les-tests';
+
+const utilisateurId = '550e8400-e29b-41d4-a716-446655440000';
+
+const profilFictif = {
+  id: utilisateurId,
+  nom: 'Barry',
+  prenom: 'Alseny',
+  adresse_email: 'test@barberbook.com',
+  telephone: '+224620000000',
+  photo_url: null,
+  email_verifie: false,
+  telephone_verifie: false,
+  date_creation: new Date(),
+  roles: [
+    {
+      code: 'CLIENT',
+      nom: 'Client',
+    },
+  ],
+};
+
+describe('Authentification JWT - Tests HTTP', () => {
+  let app: INestApplication;
+
+  const findUniqueMock = vi.fn();
+
+  const prismaMock = {
+    utilisateur: {
+      findUnique: findUniqueMock,
+    },
+  };
+
+  const authServiceMock = {
+    profil: vi.fn(),
+  };
+
+  const configServiceMock = {
+    getOrThrow: vi.fn().mockReturnValue(SECRET),
+  };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        PassportModule.register({
+          defaultStrategy: 'jwt',
+        }),
+        ThrottlerModule.forRoot([
+          {
+            ttl: 60_000,
+            limit: 5,
+          },
+        ]),
+        JwtModule.register({
+          secret: SECRET,
+          signOptions: {
+            expiresIn: '15m',
+            algorithm: 'HS256',
+          },
+        }),
+      ],
+
+      controllers: [AuthController],
+
+      providers: [
+        JwtStrategy,
+        JwtAuthGuard,
+
+        {
+          provide: AuthService,
+          useValue: authServiceMock,
+        },
+
+        {
+          provide: PrismaService,
+          useValue: prismaMock,
+        },
+
+        {
+          provide: ConfigService,
+          useValue: configServiceMock,
+        },
+      ],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+
+    app.setGlobalPrefix('api/v1');
+
+    await app.init();
+  });
+
+  beforeEach(() => {
+    findUniqueMock.mockReset();
+    authServiceMock.profil.mockReset();
+
+    findUniqueMock.mockResolvedValue({
+      id: utilisateurId,
+      est_actif: true,
+      version_jeton: 0,
+      roles: [
+        {
+          role: {
+            code: 'CLIENT',
+          },
+        },
+      ],
+    });
+
+    authServiceMock.profil.mockResolvedValue(profilFictif);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  function creerTokenValide() {
+    return jwt.sign(
+      {
+        sub: utilisateurId,
+        roles: ['CLIENT'],
+        version_jeton: 0,
+      },
+      SECRET,
+      {
+        algorithm: 'HS256',
+        expiresIn: '15m',
+      },
+    );
+  }
+
+  it('accepte un token JWT valide', async () => {
+    const token = creerTokenValide();
+
+    await request(app.getHttpServer())
+      .get('/api/v1/authentification/profil')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(findUniqueMock).toHaveBeenCalledOnce();
+
+    expect(authServiceMock.profil).toHaveBeenCalledWith(
+      utilisateurId,
+    );
+  });
+
+  it('refuse une requÃªte sans token JWT', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/authentification/profil')
+      .expect(401);
+
+    expect(findUniqueMock).not.toHaveBeenCalled();
+  });
+
+  it('refuse un token dont la signature a Ã©tÃ© falsifiÃ©e', async () => {
+    const token = creerTokenValide();
+
+    const parties = token.split('.');
+
+    const signature = parties[2];
+
+    parties[2] =
+      (signature[0] === 'A' ? 'B' : 'A') +
+      signature.slice(1);
+
+    const tokenFalsifie = parties.join('.');
+
+    await request(app.getHttpServer())
+      .get('/api/v1/authentification/profil')
+      .set('Authorization', `Bearer ${tokenFalsifie}`)
+      .expect(401);
+
+    expect(findUniqueMock).not.toHaveBeenCalled();
+  });
+
+  it('refuse un token expirÃ©', async () => {
+    const token = jwt.sign(
+      {
+        sub: utilisateurId,
+        roles: ['CLIENT'],
+        version_jeton: 0,
+      },
+      SECRET,
+      {
+        algorithm: 'HS256',
+        expiresIn: '-1s',
+      },
+    );
+
+    await request(app.getHttpServer())
+      .get('/api/v1/authentification/profil')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(401);
+
+    expect(findUniqueMock).not.toHaveBeenCalled();
+  });
+
+  it('refuse un token signÃ© avec HS384', async () => {
+    const token = jwt.sign(
+      {
+        sub: utilisateurId,
+        roles: ['CLIENT'],
+        version_jeton: 0,
+      },
+      SECRET,
+      {
+        algorithm: 'HS384',
+        expiresIn: '15m',
+      },
+    );
+
+    await request(app.getHttpServer())
+      .get('/api/v1/authentification/profil')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(401);
+
+    expect(findUniqueMock).not.toHaveBeenCalled();
+  });
+
+  it('refuse un utilisateur inexistant en base', async () => {
+    findUniqueMock.mockResolvedValue(null);
+
+    const token = creerTokenValide();
+
+    await request(app.getHttpServer())
+      .get('/api/v1/authentification/profil')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(401);
+
+    expect(authServiceMock.profil).not.toHaveBeenCalled();
+  });
+
+  it('refuse un compte utilisateur dÃ©sactivÃ©', async () => {
+    findUniqueMock.mockResolvedValue({
+      id: utilisateurId,
+      est_actif: false,
+      version_jeton: 0,
+      roles: [
+        {
+          role: {
+            code: 'CLIENT',
+          },
+        },
+      ],
+    });
+
+    const token = creerTokenValide();
+
+    await request(app.getHttpServer())
+      .get('/api/v1/authentification/profil')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(401);
+
+    expect(authServiceMock.profil).not.toHaveBeenCalled();
+  });
+  it('refuse un token dont la version a Ã©tÃ© rÃ©voquÃ©e', async () => {
+  findUniqueMock.mockResolvedValue({
+    id: utilisateurId,
+    est_actif: true,
+    version_jeton: 1,
+    roles: [{ role: { code: 'CLIENT' } }],
+  });
+
+  const token = creerTokenValide();
+
+  await request(app.getHttpServer())
+    .get('/api/v1/authentification/profil')
+    .set('Authorization', `Bearer ${token}`)
+    .expect(401);
+
+  expect(findUniqueMock).toHaveBeenCalledOnce();
+  expect(authServiceMock.profil).not.toHaveBeenCalled();
+});
+it('refuse un token contenant un rÃ´le non autorisÃ©', async () => {
+  const token = jwt.sign(
+    {
+      sub: utilisateurId,
+      roles: ['SUPER_ADMIN_INCONNU'],
+      version_jeton: 0,
+    },
+    SECRET,
+    {
+      algorithm: 'HS256',
+      expiresIn: '15m',
+    },
+  );
+
+  await request(app.getHttpServer())
+    .get('/api/v1/authentification/profil')
+    .set('Authorization', `Bearer ${token}`)
+    .expect(401);
+
+  expect(findUniqueMock).not.toHaveBeenCalled();
+  expect(authServiceMock.profil).not.toHaveBeenCalled();
+});
+});
+
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\dto\connexion.dto.ts
+------------------------------------------------------------
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
+import { Transform } from 'class-transformer';
+
+export class ConnexionDto {
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsEmail({}, {
+    message: 'Veuillez fournir une adresse e-mail valide.',
+  })
+  @MaxLength(255)
+  adresse_email?: string;
+
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsString()
+  @Matches(/^\+[1-9]\d{7,14}$/, {
+    message: 'Le numÃ©ro de tÃ©lÃ©phone doit Ãªtre au format international.',
+  })
+  telephone?: string;
+
+  @IsString()
+  @IsNotEmpty({
+    message: 'Le mot de passe est obligatoire.',
+  })
+  @MaxLength(128)
+  mot_de_passe!: string;
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\dto\inscription.dto.ts
+------------------------------------------------------------
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+import { Transform } from 'class-transformer';
+
+export class InscriptionDto {
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @IsNotEmpty({ message: 'Le nom est obligatoire.' })
+  @MinLength(2, {
+    message: 'Le nom doit contenir au moins 2 caractÃ¨res.',
+  })
+  @MaxLength(100)
+  nom!: string;
+
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @IsNotEmpty({ message: 'Le prÃ©nom est obligatoire.' })
+  @MinLength(2, {
+    message: 'Le prÃ©nom doit contenir au moins 2 caractÃ¨res.',
+  })
+  @MaxLength(100)
+  prenom!: string;
+
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsEmail({}, {
+    message: 'Veuillez fournir une adresse e-mail valide.',
+  })
+  @MaxLength(255)
+  adresse_email?: string;
+
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @IsNotEmpty({
+    message: 'Le numÃ©ro de tÃ©lÃ©phone est obligatoire.',
+  })
+  @Matches(/^\+[1-9]\d{7,14}$/, {
+    message: 'Le numÃ©ro de tÃ©lÃ©phone doit Ãªtre au format international.',
+  })
+  telephone!: string;
+
+  @IsString()
+  @IsNotEmpty({
+    message: 'Le mot de passe est obligatoire.',
+  })
+  @MinLength(12, {
+    message: 'Le mot de passe doit contenir au moins 12 caractÃ¨res.',
+  })
+  @MaxLength(128)
+  mot_de_passe!: string;
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\guards\jwt-auth.guard.ts
+------------------------------------------------------------
+import { Injectable } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
+
+@Injectable()
+export class JwtAuthGuard extends AuthGuard('jwt') {}
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\interfaces\jwt-payload.interface.ts
+------------------------------------------------------------
+import type { RoleCode } from '../../roles/decorators/roles.decorator.js';
+
+export interface JwtPayload {
+  sub: string;
+  roles: RoleCode[];
+  version_jeton: number;
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\strategies\jwt.strategy.spec.ts
+------------------------------------------------------------
+import {
+  beforeEach,
+  describe,
+  it,
+  expect,
+  vi,
+} from 'vitest';
+
+import { ConfigService } from '@nestjs/config';
+
+import { JwtStrategy } from './jwt.strategy.js';
+
+import { PrismaService } from '../../../prisma/prisma.service.js';
+
+import type { JwtPayload } from '../interfaces/jwt-payload.interface.js';
+import { UnauthorizedException } from '@nestjs/common';
+
+describe('JwtStrategy', () => {
+  let strategy: JwtStrategy;
+
+  const findUniqueMock = vi.fn();
+
+const prisma = {
+  utilisateur: {
+    findUnique: findUniqueMock,
+  },
+} as unknown as PrismaService;
+
+  const configService = {
+    getOrThrow: vi.fn().mockReturnValue(
+      'secret-de-test-suffisamment-long-pour-les-tests',
+    ),
+  } as unknown as ConfigService;
+
+  const utilisateurId = '550e8400-e29b-41d4-a716-446655440000';
+
+ beforeEach(() => {
+  vi.clearAllMocks();
+
+  findUniqueMock.mockReset();
+
+  strategy = new JwtStrategy(configService, prisma);
+});
+
+  it('authentifie un utilisateur actif possÃ©dant des rÃ´les valides', async () => {
+    const payload: JwtPayload = {
+      sub: utilisateurId,
+      roles: ['CLIENT'],
+      version_jeton: 0,
+    };
+
+    findUniqueMock.mockResolvedValue({
+      id: utilisateurId,
+      est_actif: true,
+      version_jeton: 0,
+      roles: [
+        {
+          role: {
+            code: 'CLIENT',
+          },
+        },
+      ],
+    });
+
+    const resultat = await strategy.validate(payload);
+
+    expect(resultat).toEqual({
+      utilisateurId,
+      roles: ['CLIENT'],
+    });
+  });
+  it('refuse un utilisateur inexistant', async () => {
+  const payload: JwtPayload = {
+    sub: utilisateurId,
+    roles: ['CLIENT'],
+    version_jeton: 0,
+  };
+
+  findUniqueMock.mockResolvedValue(null);
+
+  await expect(strategy.validate(payload)).rejects.toThrow(
+    UnauthorizedException,
+  );
+});
+it('refuse un utilisateur dont le compte est dÃ©sactivÃ©', async () => {
+  const payload: JwtPayload = {
+    sub: utilisateurId,
+    roles: ['CLIENT'],
+    version_jeton: 0,
+  };
+
+  findUniqueMock.mockResolvedValue({
+    id: utilisateurId,
+    est_actif: false,
+    version_jeton: 0,
+    roles: [
+      {
+        role: {
+          code: 'CLIENT',
+        },
+      },
+    ],
+  });
+
+  await expect(strategy.validate(payload)).rejects.toThrow(
+    UnauthorizedException,
+  );
+});
+it('refuse un jeton dont la version a Ã©tÃ© rÃ©voquÃ©e', async () => {
+  const payload: JwtPayload = {
+    sub: utilisateurId,
+    roles: ['CLIENT'],
+    version_jeton: 0,
+  };
+
+ findUniqueMock.mockResolvedValue({
+    id: utilisateurId,
+    est_actif: true,
+    version_jeton: 1,
+    roles: [
+      {
+        role: {
+          code: 'CLIENT',
+        },
+      },
+    ],
+  });
+
+  await expect(strategy.validate(payload)).rejects.toThrow(
+    UnauthorizedException,
+  );
+});
+it('refuse un utilisateur possÃ©dant un rÃ´le inconnu en base de donnÃ©es', async () => {
+  const payload: JwtPayload = {
+    sub: utilisateurId,
+    roles: ['CLIENT'],
+    version_jeton: 0,
+  };
+
+  findUniqueMock.mockResolvedValue({
+    id: utilisateurId,
+    est_actif: true,
+    version_jeton: 0,
+    roles: [
+      {
+        role: {
+          code: 'ROLE_INCONNU',
+        },
+      },
+    ],
+  });
+
+  await expect(strategy.validate(payload)).rejects.toThrow(
+    UnauthorizedException,
+  );
+});
+it('refuse un jeton contenant un identifiant utilisateur invalide', async () => {
+  const payload: JwtPayload = {
+    sub: 'utilisateur-123',
+    roles: ['CLIENT'],
+    version_jeton: 0,
+  };
+
+  await expect(strategy.validate(payload)).rejects.toThrow(
+    UnauthorizedException,
+  );
+
+  expect(findUniqueMock).not.toHaveBeenCalled();
+});
+it('refuse un jeton contenant un rÃ´le inconnu', async () => {
+  const payload = {
+    sub: utilisateurId,
+    roles: ['SUPER_ADMIN'],
+    version_jeton: 0,
+  } as unknown as JwtPayload;
+
+  await expect(strategy.validate(payload)).rejects.toThrow(
+    UnauthorizedException,
+  );
+
+  expect(findUniqueMock).not.toHaveBeenCalled();
+});
+it('refuse un jeton contenant une version invalide', async () => {
+  const payload = {
+    sub: utilisateurId,
+    roles: ['CLIENT'],
+    version_jeton: -1,
+  } as JwtPayload;
+
+  await expect(strategy.validate(payload)).rejects.toThrow(
+    UnauthorizedException,
+  );
+
+  expect(findUniqueMock).not.toHaveBeenCalled();
+});
+it.each([
+  ['un nombre dÃ©cimal', 1.5],
+  ['une chaÃ®ne de caractÃ¨res', '1'],
+])('refuse une version de jeton sous forme de %s', async (_description, version) => {
+  const payload = {
+    sub: utilisateurId,
+    roles: ['CLIENT'],
+    version_jeton: version,
+  } as unknown as JwtPayload;
+
+  await expect(strategy.validate(payload)).rejects.toThrow(
+    UnauthorizedException,
+  );
+
+  expect(findUniqueMock).not.toHaveBeenCalled();
+});
+it('refuse un jeton dont les rÃ´les ne sont pas un tableau', async () => {
+  const payload = {
+    sub: utilisateurId,
+    roles: 'CLIENT',
+    version_jeton: 0,
+  } as unknown as JwtPayload;
+
+  await expect(strategy.validate(payload)).rejects.toThrow(
+    UnauthorizedException,
+  );
+
+  expect(findUniqueMock).not.toHaveBeenCalled();
+});
+it('refuse un tableau de rÃ´les contenant une valeur non textuelle', async () => {
+  const payload = {
+    sub: utilisateurId,
+    roles: [123],
+    version_jeton: 0,
+  } as unknown as JwtPayload;
+
+  await expect(strategy.validate(payload)).rejects.toThrow(
+    UnauthorizedException,
+  );
+
+  expect(findUniqueMock).not.toHaveBeenCalled();
+});
+});
+
+------------------------------------------------------------
+FICHIER : src\modules\authentification\strategies\jwt.strategy.ts
+------------------------------------------------------------
+import {
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+
+import { ConfigService } from '@nestjs/config';
+import { PassportStrategy } from '@nestjs/passport';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+
+import { PrismaService } from '../../../prisma/prisma.service.js';
+
+import type { JwtPayload } from '../interfaces/jwt-payload.interface.js';
+import type { RoleCode } from '../../roles/decorators/roles.decorator.js';
+const ROLES_AUTORISES: readonly RoleCode[] = [
+  'CLIENT',
+  'PROPRIETAIRE_SALON',
+  'COIFFEUR',
+  'ADMINISTRATEUR_SYSTEME',
+];
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  function estRoleAutorise(role: string): role is RoleCode {
+  return ROLES_AUTORISES.some(
+    (roleAutorise) => roleAutorise === role,
+  );
+}
+
+@Injectable()
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor(
+    configService: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {
+    const secret = configService.getOrThrow<string>(
+      'authentication.jwtSecret',
+    );
+
+    super({
+  jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+  ignoreExpiration: false,
+  secretOrKey: secret,
+  algorithms: ['HS256'],
+});
+  }
+
+  async validate(payload: JwtPayload) {
+    // Vérifier que le payload est un objet valide.
+if (!payload || typeof payload !== 'object') {
+  throw new UnauthorizedException('Token JWT invalide.');
+}
+
+// Vérifier le format UUID de l'identifiant utilisateur.
+if (
+  typeof payload.sub !== 'string' ||
+  !UUID_REGEX.test(payload.sub)
+) {
+  throw new UnauthorizedException('Token JWT invalide.');
+}
+
+// Vérifier que les rôles constituent un tableau valide.
+if (
+  !Array.isArray(payload.roles) ||
+ !payload.roles.every(
+  (role) =>
+    typeof role === 'string' &&
+    estRoleAutorise(role),
+)
+) {
+  throw new UnauthorizedException('Token JWT invalide.');
+}
+
+// Vérifier la version du jeton.
+if (
+  !Number.isInteger(payload.version_jeton) ||
+  payload.version_jeton < 0
+) {
+  throw new UnauthorizedException('Token JWT invalide.');
+}
+    // Rechercher l'utilisateur et ses rôles dans PostgreSQL.
+   const utilisateur = await this.prisma.utilisateur.findUnique({
+  where: {
+    id: payload.sub,
+  },
+  select: {
+    id: true,
+    est_actif: true,
+    version_jeton: true,
+    roles: {
+      select: {
+        role: {
+          select: {
+            code: true,
+          },
+        },
+      },
+    },
+  },
+});
+    // Vérifier l'existence et l'état du compte.
+    if (!utilisateur || !utilisateur.est_actif) {
+      throw new UnauthorizedException(
+        'Compte utilisateur inexistant ou désactivé.',
+      );
+    }
+
+    // Vérifier la version du jeton.
+    if (payload.version_jeton !== utilisateur.version_jeton) {
+      throw new UnauthorizedException(
+        'Ce jeton a été révoqué. Veuillez vous reconnecter.',
+      );
+    }
+
+    // Récupérer les rôles réellement attribués en base.
+   // Récupérer et vérifier les rôles réellement attribués en base.
+const rolesBruts = utilisateur.roles.map(
+  (utilisateurRole) => utilisateurRole.role.code,
+);
+
+// Refuser les rôles inconnus ou mal configurés.
+if (
+  rolesBruts.length === 0 ||
+  !rolesBruts.every(estRoleAutorise)
+) {
+  throw new UnauthorizedException(
+    'Les rôles de ce compte sont invalides.',
+  );
+}
+
+const roles: RoleCode[] = rolesBruts;
+
+    return {
+      utilisateurId: utilisateur.id,
+      roles,
+    };
+  }
+}
+
+
+------------------------------------------------------------
+FICHIER : src\modules\roles\role.utils.ts
+------------------------------------------------------------
+import type { RoleCode } from './decorators/roles.decorator.js';
+
+// Liste officielle des rÃ´les autorisÃ©s dans BarberBook.
+export const ROLES_AUTORISES: readonly RoleCode[] = [
+  'CLIENT',
+  'PROPRIETAIRE_SALON',
+  'COIFFEUR',
+  'ADMINISTRATEUR_SYSTEME',
+];
+
+// VÃ©rifie qu'une valeur correspond rÃ©ellement Ã  un rÃ´le autorisÃ©.
+export function estRoleAutorise(role: string): role is RoleCode {
+  return ROLES_AUTORISES.some(
+    (roleAutorise) => roleAutorise === role,
+  );
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\roles\roles.controller.ts
+------------------------------------------------------------
+import {
+  Controller,
+  Get,
+  Param,
+  Req,
+  UseGuards,
+  ForbiddenException,
+} from '@nestjs/common';
+
+import { RolesService } from './roles.service.js';
+import { JwtAuthGuard } from '../authentification/guards/jwt-auth.guard.js';
+
+@Controller('roles')
+export class RolesController {
+  constructor(
+    private readonly rolesService: RolesService,
+  ) {}
+
+  /**
+   * GET /roles
+   * RÃ©cupÃ©rer tous les rÃ´les.
+   */
+  @Get()
+  findAll() {
+    return this.rolesService.findAll();
+  }
+
+  
+
+  /**
+   * GET /roles/utilisateur/:utilisateurId
+   * Consulter ses propres rÃ´les.
+   * L'administrateur systÃ¨me peut consulter ceux des autres.
+   */
+  @Get('utilisateur/:utilisateurId')
+  @UseGuards(JwtAuthGuard)
+  findUserRoles(
+    @Param('utilisateurId') utilisateurId: string,
+    @Req()
+    request: {
+      user: {
+        utilisateurId: string;
+        roles: string[];
+      };
+    },
+  ) {
+    const estAdministrateur = request.user.roles.includes(
+      'ADMINISTRATEUR_SYSTEME',
+    );
+
+    const consulteSonPropreProfil =
+      request.user.utilisateurId === utilisateurId;
+
+    if (!estAdministrateur && !consulteSonPropreProfil) {
+      throw new ForbiddenException(
+        'Vous ne pouvez pas consulter les rÃ´les de cet utilisateur.',
+      );
+    }
+
+    return this.rolesService.findUserRoles(utilisateurId);
+  }
+ 
+/**
+   * GET /roles/:id
+   * RÃ©cupÃ©rer un rÃ´le par son identifiant.
+   */
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.rolesService.findOne(id);
+  }
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\roles\roles.module.ts
+------------------------------------------------------------
+import { Module } from '@nestjs/common';
+
+import { PrismaModule } from '../../prisma/prisma.module.js';
+
+import { RolesController } from './roles.controller.js';
+import { RolesService } from './roles.service.js';
+import { RolesGuard } from './guards/roles.guard.js';
+
+@Module({
+  imports: [
+    PrismaModule,
+  ],
+
+  controllers: [
+    RolesController,
+  ],
+
+  providers: [
+    RolesService,
+    RolesGuard,
+  ],
+
+  exports: [
+    RolesService,
+    RolesGuard,
+  ],
+})
+export class RolesModule {}
+
+------------------------------------------------------------
+FICHIER : src\modules\roles\roles.service.ts
+------------------------------------------------------------
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service.js';
+
+@Injectable()
+export class RolesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * RÃ©cupÃ©rer tous les rÃ´les disponibles.
+   */
+  async findAll() {
+    return this.prisma.role.findMany({
+      orderBy: {
+        nom: 'asc',
+      },
+    });
+  }
+
+  /**
+   * RÃ©cupÃ©rer un rÃ´le Ã  partir de son identifiant.
+   */
+  async findOne(id: string) {
+    const role = await this.prisma.role.findUnique({
+      where: { id },
+    });
+
+    if (!role) {
+      throw new NotFoundException('RÃ´le introuvable.');
+    }
+
+    return role;
+  }
+
+  /**
+   * RÃ©cupÃ©rer les rÃ´les attribuÃ©s Ã  un utilisateur.
+   */
+  async findUserRoles(utilisateurId: string) {
+    const utilisateur = await this.prisma.utilisateur.findUnique({
+      where: { id: utilisateurId },
+      include: {
+        roles: {
+          include: {
+            role: true,
+          },
+        },
+      },
+    });
+
+    if (!utilisateur) {
+      throw new NotFoundException('Utilisateur introuvable.');
+    }
+
+    return utilisateur.roles.map((utilisateurRole) => utilisateurRole.role);
+  }
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\roles\decorators\roles.decorator.ts
+------------------------------------------------------------
+import { SetMetadata } from '@nestjs/common';
+
+// ClÃ© utilisÃ©e pour stocker les rÃ´les autorisÃ©s dans les mÃ©tadonnÃ©es.
+export const ROLES_KEY = 'roles';
+
+// Codes des rÃ´les disponibles dans BarberBook.
+export type RoleCode =
+  | 'CLIENT'
+  | 'PROPRIETAIRE_SALON'
+  | 'COIFFEUR'
+  | 'ADMINISTRATEUR_SYSTEME';
+
+// DÃ©corateur permettant de dÃ©finir les rÃ´les autorisÃ©s sur une route.
+export const Roles = (...roles: RoleCode[]) =>
+  SetMetadata(ROLES_KEY, roles);
+
+------------------------------------------------------------
+FICHIER : src\modules\roles\guards\roles.guard.spec.ts
+------------------------------------------------------------
+import {
+  ForbiddenException,
+  UnauthorizedException,
+  type ExecutionContext,
+} from '@nestjs/common';
+
+import { Reflector } from '@nestjs/core';
+
+import {
+  beforeEach,
+  describe,
+  it,
+  expect,
+  vi,
+} from 'vitest';
+
+import { RolesGuard } from './roles.guard.js';
+
+import type { RoleCode } from '../decorators/roles.decorator.js';
+
+describe('RolesGuard', () => {
+  let guard: RolesGuard;
+
+  const reflector = {
+    getAllAndOverride: vi.fn(),
+  } as unknown as Reflector;
+
+  const creerContexte = (
+    utilisateur?: {
+      utilisateurId: string;
+      roles: RoleCode[];
+    },
+  ): ExecutionContext => {
+    return {
+      getHandler: vi.fn(),
+      getClass: vi.fn(),
+
+      switchToHttp: () => ({
+        getRequest: () => ({
+          user: utilisateur,
+        }),
+      }),
+    } as unknown as ExecutionContext;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    guard = new RolesGuard(reflector);
+  });
+
+  it('autorise lâ€™accÃ¨s lorsquâ€™aucun rÃ´le nâ€™est exigÃ©', () => {
+    reflector.getAllAndOverride = vi.fn().mockReturnValue(undefined);
+
+    const context = creerContexte();
+
+    expect(guard.canActivate(context)).toBe(true);
+  });
+
+  it('refuse lâ€™accÃ¨s avec une erreur 401 si aucun utilisateur nâ€™est authentifiÃ©', () => {
+    reflector.getAllAndOverride = vi.fn().mockReturnValue(['ADMINISTRATEUR_SYSTEME']);
+
+    const context = creerContexte();
+
+    expect(() => guard.canActivate(context)).toThrow(UnauthorizedException);
+  });
+
+  it('refuse lâ€™accÃ¨s avec une erreur 403 si le rÃ´le requis est absent', () => {
+    reflector.getAllAndOverride = vi.fn().mockReturnValue(['COIFFEUR']);
+
+    const context = creerContexte({
+      utilisateurId: 'utilisateur-123',
+      roles: ['CLIENT'],
+    });
+
+    expect(() => guard.canActivate(context)).toThrow(ForbiddenException);
+  });
+
+  it('autorise un utilisateur possÃ©dant le rÃ´le requis', () => {
+    reflector.getAllAndOverride = vi.fn().mockReturnValue(['COIFFEUR']);
+
+    const context = creerContexte({
+      utilisateurId: 'utilisateur-123',
+      roles: ['COIFFEUR'],
+    });
+
+    expect(guard.canActivate(context)).toBe(true);
+  });
+
+  it('autorise un utilisateur possÃ©dant au moins un des rÃ´les requis', () => {
+    reflector.getAllAndOverride = vi.fn().mockReturnValue([
+      'PROPRIETAIRE_SALON',
+      'COIFFEUR',
+    ]);
+
+    const context = creerContexte({
+      utilisateurId: 'utilisateur-123',
+      roles: ['COIFFEUR'],
+    });
+
+    expect(guard.canActivate(context)).toBe(true);
+  });
+});
+
+------------------------------------------------------------
+FICHIER : src\modules\roles\guards\roles.guard.ts
+------------------------------------------------------------
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+
+import { Reflector } from '@nestjs/core';
+
+import {
+  ROLES_KEY,
+  type RoleCode,
+} from '../decorators/roles.decorator.js';
+
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+  ) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    // RÃ©cupÃ©rer les rÃ´les exigÃ©s par la route.
+    const rolesRequis = this.reflector.getAllAndOverride<RoleCode[]>(
+      ROLES_KEY,
+      [
+        context.getHandler(),
+        context.getClass(),
+      ],
+    );
+
+    // Si aucun rÃ´le n'est exigÃ©, autoriser l'accÃ¨s.
+    if (!rolesRequis || rolesRequis.length === 0) {
+      return true;
+    }
+
+    // RÃ©cupÃ©rer l'utilisateur authentifiÃ©.
+    const request = context.switchToHttp().getRequest<{
+      user?: {
+        utilisateurId: string;
+        roles: RoleCode[];
+      };
+    }>();
+
+    const utilisateur = request.user;
+
+    // VÃ©rifier la prÃ©sence de l'utilisateur.
+   if (!utilisateur) {
+  throw new UnauthorizedException('Utilisateur non authentifiÃ©.');
+}
+
+    // VÃ©rifier si l'utilisateur possÃ¨de au moins un rÃ´le requis.
+    const possedeRoleAutorise = rolesRequis.some(
+      (role) => utilisateur.roles.includes(role),
+    );
+
+    if (!possedeRoleAutorise) {
+      throw new ForbiddenException(
+        'Vous ne disposez pas des autorisations nÃ©cessaires.',
+      );
+    }
+
+    return true;
+  }
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\utilisateurs\utilisateurs.controller.spec.ts
+------------------------------------------------------------
+import 'reflect-metadata';
+
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+
+import { UtilisateursController } from './utilisateurs.controller.js';
+import { UtilisateursService } from './utilisateurs.service.js';
+
+describe('UtilisateursController', () => {
+  const utilisateursServiceMock = {
+    findAll: vi.fn(),
+    findOne: vi.fn(),
+  };
+
+  let controller: UtilisateursController;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    controller = new UtilisateursController(
+      utilisateursServiceMock as unknown as UtilisateursService,
+    );
+  });
+
+  it('devrait transmettre les paramÃ¨tres de pagination au service', async () => {
+    const pagination = {
+      page: 2,
+      limit: 20,
+    };
+
+    const resultatSimule = {
+      utilisateurs: [],
+      pagination: {
+        page: 2,
+        limit: 20,
+        total: 45,
+        totalPages: 3,
+        hasNextPage: true,
+        hasPreviousPage: true,
+      },
+    };
+
+    utilisateursServiceMock.findAll.mockResolvedValue(
+      resultatSimule,
+    );
+
+    const resultat = await controller.findAll(pagination);
+
+    expect(utilisateursServiceMock.findAll).toHaveBeenCalledWith(
+      pagination,
+    );
+
+    expect(resultat).toEqual(resultatSimule);
+  });
+
+  it('devrait transmettre un identifiant au service', async () => {
+    const id = 'bec5ac8a-431e-4156-bc72-4bfb26477316';
+
+    const utilisateurSimule = {
+      id,
+      nom: 'Barry',
+      prenom: 'Alseny',
+      adresse_email: 'alseny@example.com',
+      roles: [
+        {
+          code: 'CLIENT',
+          nom: 'Client',
+        },
+      ],
+    };
+
+    utilisateursServiceMock.findOne.mockResolvedValue(
+      utilisateurSimule,
+    );
+
+    const resultat = await controller.findOne(id);
+
+    expect(utilisateursServiceMock.findOne).toHaveBeenCalledWith(id);
+
+    expect(resultat).toEqual(utilisateurSimule);
+  });
+
+  it('devrait conserver les mÃ©tadonnÃ©es du rÃ´le administrateur', () => {
+    const roles = Reflect.getMetadata(
+      'roles',
+      UtilisateursController,
+    );
+
+    expect(roles).toContain('ADMINISTRATEUR_SYSTEME');
+  });
+});
+
+------------------------------------------------------------
+FICHIER : src\modules\utilisateurs\utilisateurs.controller.ts
+------------------------------------------------------------
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { PaginationUtilisateursDto } from './dto/pagination-utilisateurs.dto.js';
+import { UtilisateursService } from './utilisateurs.service.js';
+
+import { JwtAuthGuard } from '../authentification/guards/jwt-auth.guard.js';
+
+import { RolesGuard } from '../roles/guards/roles.guard.js';
+import { Roles } from '../roles/decorators/roles.decorator.js';
+
+@Controller('utilisateurs')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('ADMINISTRATEUR_SYSTEME')
+export class UtilisateursController {
+  constructor(
+    private readonly utilisateursService: UtilisateursService,
+  ) {}
+
+@Get()
+findAll(
+  @Query() pagination: PaginationUtilisateursDto,
+) {
+  return this.utilisateursService.findAll(pagination);
+}
+
+  @Get(':id')
+  findOne(
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.utilisateursService.findOne(id);
+  }
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\utilisateurs\utilisateurs.module.ts
+------------------------------------------------------------
+import { Module } from '@nestjs/common';
+
+import { PrismaModule } from '../../prisma/prisma.module.js';
+
+import { UtilisateursService } from './utilisateurs.service.js';
+import { UtilisateursController } from './utilisateurs.controller.js';
+import { AuthentificationModule } from '../authentification/authentification.module.js';
+import { RolesModule } from '../roles/roles.module.js';
+
+@Module({
+  imports: [
+  PrismaModule,
+  AuthentificationModule,
+  RolesModule,
+],
+  controllers: [UtilisateursController],
+  providers: [UtilisateursService],
+  exports: [UtilisateursService],
+})
+export class UtilisateursModule {}
+
+------------------------------------------------------------
+FICHIER : src\modules\utilisateurs\utilisateurs.service.spec.ts
+------------------------------------------------------------
+import 'reflect-metadata';
+
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+
+import { UtilisateursService } from './utilisateurs.service.js';
+
+import type { PrismaService } from '../../prisma/prisma.service.js';
+
+describe('UtilisateursService', () => {
+  const prismaMock = {
+    utilisateur: {
+      findMany: vi.fn(),
+      count: vi.fn(),
+      findUnique: vi.fn(),
+    },
+  };
+
+  let service: UtilisateursService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    service = new UtilisateursService(
+      prismaMock as unknown as PrismaService,
+    );
+  });
+
+  it('devrait rÃ©cupÃ©rer les utilisateurs avec une pagination correcte', async () => {
+    const utilisateursSimules = [
+      {
+        id: 'utilisateur-1',
+        nom: 'Barry',
+        prenom: 'Alseny',
+        adresse_email: 'alseny@example.com',
+        telephone: '+224000000001',
+        photo_url: null,
+        est_actif: true,
+        email_verifie: true,
+        telephone_verifie: true,
+        date_creation: new Date(),
+        date_modification: new Date(),
+        roles: [
+          {
+            role: {
+              code: 'CLIENT',
+              nom: 'Client',
+            },
+          },
+        ],
+      },
+    ];
+
+    prismaMock.utilisateur.findMany.mockResolvedValue(
+      utilisateursSimules,
+    );
+
+    prismaMock.utilisateur.count.mockResolvedValue(45);
+
+    const resultat = await service.findAll({
+      page: 2,
+      limit: 20,
+    });
+
+    expect(prismaMock.utilisateur.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skip: 20,
+        take: 20,
+      }),
+    );
+
+    expect(prismaMock.utilisateur.count).toHaveBeenCalled();
+
+    expect(resultat.pagination).toEqual({
+      page: 2,
+      limit: 20,
+      total: 45,
+      totalPages: 3,
+      hasNextPage: true,
+      hasPreviousPage: true,
+    });
+
+    expect(resultat.utilisateurs[0].roles).toEqual([
+      {
+        code: 'CLIENT',
+        nom: 'Client',
+      },
+    ]);
+  });
+
+  it('devrait gÃ©rer correctement une base sans utilisateur', async () => {
+    prismaMock.utilisateur.findMany.mockResolvedValue([]);
+    prismaMock.utilisateur.count.mockResolvedValue(0);
+
+    const resultat = await service.findAll({
+      page: 1,
+      limit: 20,
+    });
+
+    expect(resultat.utilisateurs).toEqual([]);
+
+    expect(resultat.pagination).toEqual({
+      page: 1,
+      limit: 20,
+      total: 0,
+      totalPages: 0,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    });
+  });
+
+  it('ne devrait pas indiquer de page prÃ©cÃ©dente sur la premiÃ¨re page', async () => {
+    prismaMock.utilisateur.findMany.mockResolvedValue([]);
+    prismaMock.utilisateur.count.mockResolvedValue(45);
+
+    const resultat = await service.findAll({
+      page: 1,
+      limit: 20,
+    });
+
+    expect(resultat.pagination.hasPreviousPage).toBe(false);
+    expect(resultat.pagination.hasNextPage).toBe(true);
+  });
+
+  it('ne devrait pas indiquer de page suivante sur la derniÃ¨re page', async () => {
+    prismaMock.utilisateur.findMany.mockResolvedValue([]);
+    prismaMock.utilisateur.count.mockResolvedValue(45);
+
+    const resultat = await service.findAll({
+      page: 3,
+      limit: 20,
+    });
+
+    expect(resultat.pagination.hasNextPage).toBe(false);
+    expect(resultat.pagination.hasPreviousPage).toBe(true);
+  });
+});
+
+------------------------------------------------------------
+FICHIER : src\modules\utilisateurs\utilisateurs.service.ts
+------------------------------------------------------------
+import {
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+
+import { PrismaService } from '../../prisma/prisma.service.js';
+
+import { PaginationUtilisateursDto } from './dto/pagination-utilisateurs.dto.js';
+
+@Injectable()
+export class UtilisateursService {
+  constructor(
+    private readonly prisma: PrismaService,
+  ) {}
+
+  /**
+   * RÃ©cupÃ©rer la liste des utilisateurs avec pagination.
+   */
+  async findAll(pagination: PaginationUtilisateursDto) {
+    const { page, limit } = pagination;
+
+    // Calculer le nombre d'utilisateurs Ã  ignorer.
+    const skip = (page - 1) * limit;
+
+    // RÃ©cupÃ©rer les utilisateurs et le nombre total en parallÃ¨le.
+    const [utilisateurs, total] = await Promise.all([
+      this.prisma.utilisateur.findMany({
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          nom: true,
+          prenom: true,
+          adresse_email: true,
+          telephone: true,
+          photo_url: true,
+          est_actif: true,
+          email_verifie: true,
+          telephone_verifie: true,
+          date_creation: true,
+          date_modification: true,
+          roles: {
+            select: {
+              role: {
+                select: {
+                  code: true,
+                  nom: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          date_creation: 'desc',
+        },
+      }),
+
+      this.prisma.utilisateur.count(),
+    ]);
+
+    // Calculer le nombre total de pages.
+    const totalPages = Math.ceil(total / limit);
+
+    // PrÃ©parer les donnÃ©es des utilisateurs.
+    const utilisateursFormates = utilisateurs.map(
+      (utilisateur) => ({
+        ...utilisateur,
+        roles: utilisateur.roles.map(
+          (utilisateurRole) => ({
+            code: utilisateurRole.role.code,
+            nom: utilisateurRole.role.nom,
+          }),
+        ),
+      }),
+    );
+
+    // Retourner les utilisateurs et les informations de pagination.
+    return {
+      utilisateurs: utilisateursFormates,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1 && totalPages > 0,
+      },
+    };
+  }
+
+  /**
+   * RÃ©cupÃ©rer un utilisateur par son identifiant.
+   */
+  async findOne(id: string) {
+    const utilisateur = await this.prisma.utilisateur.findUnique({
+      where: {
+        id,
+      },
+      select: {
+        id: true,
+        nom: true,
+        prenom: true,
+        adresse_email: true,
+        telephone: true,
+        photo_url: true,
+        est_actif: true,
+        email_verifie: true,
+        telephone_verifie: true,
+        date_creation: true,
+        date_modification: true,
+        roles: {
+          select: {
+            role: {
+              select: {
+                code: true,
+                nom: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!utilisateur) {
+      throw new NotFoundException(
+        'Utilisateur introuvable.',
+      );
+    }
+
+    return {
+      ...utilisateur,
+      roles: utilisateur.roles.map(
+        (utilisateurRole) => ({
+          code: utilisateurRole.role.code,
+          nom: utilisateurRole.role.nom,
+        }),
+      ),
+    };
+  }
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\utilisateurs\dto\pagination-utilisateurs.dto.ts
+------------------------------------------------------------
+import { Type } from 'class-transformer';
+import {
+  IsInt,
+  IsOptional,
+  Max,
+  Min,
+} from 'class-validator';
+
+export class PaginationUtilisateursDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit = 20;
+}
+
+------------------------------------------------------------
+FICHIER : src\modules\utilisateurs\dto\__tests__\pagination-utilisateurs.dto.spec.ts
+------------------------------------------------------------
+import 'reflect-metadata';
+import { describe, expect, it } from 'vitest';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+
+import { PaginationUtilisateursDto } from '../pagination-utilisateurs.dto.js';
+
+describe('PaginationUtilisateursDto', () => {
+  /**
+   * VÃ©rifier les valeurs par dÃ©faut.
+   */
+  it('devrait utiliser les valeurs par dÃ©faut', async () => {
+    const dto = plainToInstance(
+      PaginationUtilisateursDto,
+      {},
+    );
+
+    const erreurs = await validate(dto);
+
+    expect(erreurs).toHaveLength(0);
+    expect(dto.page).toBe(1);
+    expect(dto.limit).toBe(20);
+  });
+
+  /**
+   * VÃ©rifier les paramÃ¨tres valides.
+   */
+  it('devrait accepter une pagination valide', async () => {
+    const dto = plainToInstance(
+      PaginationUtilisateursDto,
+      {
+        page: '2',
+        limit: '50',
+      },
+    );
+
+    const erreurs = await validate(dto);
+
+    expect(erreurs).toHaveLength(0);
+    expect(dto.page).toBe(2);
+    expect(dto.limit).toBe(50);
+  });
+
+  /**
+   * Refuser une page infÃ©rieure Ã  1.
+   */
+  it('devrait refuser une page Ã©gale Ã  zÃ©ro', async () => {
+    const dto = plainToInstance(
+      PaginationUtilisateursDto,
+      {
+        page: '0',
+      },
+    );
+
+    const erreurs = await validate(dto);
+
+    expect(erreurs.length).toBeGreaterThan(0);
+  });
+
+  /**
+   * Refuser une limite supÃ©rieure Ã  100.
+   */
+  it('devrait refuser une limite supÃ©rieure Ã  100', async () => {
+    const dto = plainToInstance(
+      PaginationUtilisateursDto,
+      {
+        limit: '101',
+      },
+    );
+
+    const erreurs = await validate(dto);
+
+    expect(erreurs.length).toBeGreaterThan(0);
+  });
+
+  /**
+   * Refuser les nombres dÃ©cimaux.
+   */
+  it('devrait refuser les nombres dÃ©cimaux', async () => {
+    const dto = plainToInstance(
+      PaginationUtilisateursDto,
+      {
+        page: '1.5',
+      },
+    );
+
+    const erreurs = await validate(dto);
+
+    expect(erreurs.length).toBeGreaterThan(0);
+  });
+
+  /**
+   * Refuser les valeurs non numÃ©riques.
+   */
+  it('devrait refuser une valeur non numÃ©rique', async () => {
+    const dto = plainToInstance(
+      PaginationUtilisateursDto,
+      {
+        page: 'abc',
+      },
+    );
+
+    const erreurs = await validate(dto);
+
+    expect(erreurs.length).toBeGreaterThan(0);
+  });
+
+  /**
+   * Accepter la limite maximale.
+   */
+  it('devrait accepter une limite Ã©gale Ã  100', async () => {
+    const dto = plainToInstance(
+      PaginationUtilisateursDto,
+      {
+        limit: '100',
+      },
+    );
+
+    const erreurs = await validate(dto);
+
+    expect(erreurs).toHaveLength(0);
+    expect(dto.limit).toBe(100);
+  });
+});
+
+------------------------------------------------------------
+FICHIER : src\prisma\prisma.module.ts
+------------------------------------------------------------
+import { Module } from '@nestjs/common';
+import { PrismaService } from './prisma.service.js';
+
+@Module({
+  providers: [PrismaService],
+  exports: [PrismaService],
+})
+export class PrismaModule {}
+
+------------------------------------------------------------
+FICHIER : src\prisma\prisma.service.ts
+------------------------------------------------------------
+import {
+  Injectable,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
+
+import { ConfigService } from '@nestjs/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../generated/prisma/client.js';
+
+@Injectable()
+export class PrismaService
+  extends PrismaClient
+  implements OnModuleInit, OnModuleDestroy
+{
+  constructor(configService: ConfigService) {
+    const databaseUrl =
+      configService.getOrThrow<string>('database.url');
+
+    const adapter = new PrismaPg({
+      connectionString: databaseUrl,
+    });
+
+    super({ adapter });
+  }
+
+  async onModuleInit() {
+    await this.$connect();
+
+    console.log('Connexion à PostgreSQL établie avec succès.');
+  }
+
+  async onModuleDestroy() {
+    await this.$disconnect();
+  }
+}
+
+
+============================================================
+5. SCHEMA PRISMA
+============================================================
+
+------------------------------------------------------------
+FICHIER : prisma\schema.prisma
+------------------------------------------------------------
+// BarberBook â€” SchÃ©ma Prisma cible du MVP
+// Prisma 7 : l'URL de connexion est configurÃ©e dans prisma.config.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum StatutReservation {
+  EN_ATTENTE
+  CONFIRMEE
+  REFUSEE
+  EN_COURS
+  TERMINEE
+  ANNULEE
+}
+
+enum ModePaiement {
+  SUR_PLACE
+}
+
+enum MethodePaiement {
+  ESPECES
+  ORANGE_MONEY
+  MTN_MOBILE_MONEY
+}
+
+enum StatutPaiement {
+  EN_ATTENTE
+  REUSSI
+  ECHOUE
+  REMBOURSE
+}
+
+enum StatutAvis {
+  EN_ATTENTE
+  PUBLIE
+  MASQUE
+  REJETE
+}
+
+enum TypeNotification {
+  NOUVELLE_RESERVATION
+  RESERVATION_CONFIRMEE
+  RESERVATION_ANNULEE
+  RAPPEL_RENDEZ_VOUS
+  PAIEMENT_CONFIRME
+  PAIEMENT_ENREGISTRE_PAR_COIFFEUR
+  NOUVEL_AVIS
+  MODIFICATION_RESERVATION
+  INVITATION_COIFFEUR_RECUE
+  INVITATION_COIFFEUR_ACCEPTEE
+  INVITATION_COIFFEUR_REFUSEE
+  DEMANDE_RATTACHEMENT_RECUE
+  DEMANDE_RATTACHEMENT_ACCEPTEE
+  DEMANDE_RATTACHEMENT_REFUSEE
+  INFORMATION_GENERALE
+}
+
+enum TypeHistorique {
+  RESERVATION_CREEE
+  RESERVATION_CONFIRMEE
+  RESERVATION_MODIFIEE
+  RESERVATION_ANNULEE
+  PRESTATION_TERMINEE
+  PAIEMENT_EFFECTUE
+  PAIEMENT_REMBOURSE
+  AVIS_PUBLIE
+  COMPTE_MODIFIE
+  INVITATION_COIFFEUR_CREEE
+  INVITATION_COIFFEUR_ACCEPTEE
+  INVITATION_COIFFEUR_REFUSEE
+  RATTACHEMENT_DEMANDE
+  RATTACHEMENT_CONFIRME
+  RATTACHEMENT_REFUSE
+  DOSSIER_SALON_MODIFIE
+  DOCUMENT_SALON_TRANSMIS
+}
+
+enum MotifVerificationOTP {
+  RESERVATION
+  ACCEPTATION_INVITATION
+  DECLARATION_SALON
+}
+
+enum StatutInvitationCoiffeur {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+  EXPIREE
+  ANNULEE
+  CONFIRMEE
+}
+
+enum StatutDemandeRattachement {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+  ANNULEE
+  EXPIREE
+}
+
+enum StatutVerification {
+  NON_SOUMIS
+  A_VERIFIER
+  VALIDE
+  REFUSE
+}
+
+enum CategorieDocumentSalon {
+  IDENTITE_RESPONSABLE
+  FACTURE_ELECTRICITE
+  PHOTO_SALON
+}
+
+enum StatutDocumentSalon {
+  TRANSMIS
+  ACCEPTE
+  REFUSE
+  REMPLACE
+}
+
+// ============================================================
+// UTILISATEURS ET ROLES
+// ============================================================
+
+model Utilisateur {
+  id String @id @default(uuid()) @db.Uuid
+
+  nom    String @db.VarChar(100)
+  prenom String @db.VarChar(100)
+
+  adresse_email String? @unique @db.VarChar(255)
+  telephone     String  @unique @db.VarChar(20)
+
+  mot_de_passe_hash String @db.VarChar(255)
+  photo_url         String? @db.VarChar(500)
+
+  est_actif      Boolean @default(true)
+  version_jeton  Int     @default(0)
+  email_verifie  Boolean @default(false)
+  telephone_verifie Boolean @default(false)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  roles                       UtilisateurRole[]
+  reservations                Reservation[]
+  profil_coiffeur             ProfilCoiffeur?
+  salons_responsables         Salon[]                       @relation("ResponsableSalon")
+  avis                        Avis[]
+  notifications               Notification[]
+  favoris                     Favori[]
+  journal_audits              JournalAudit[]
+  historiques                 Historique[]
+  verifications_otp           VerificationOTP[]
+  invitations_envoyees        InvitationCoiffeur[]          @relation("InviteurCoiffeur")
+  invitations_recues          InvitationCoiffeur[]          @relation("DestinataireInvitationCoiffeur")
+  demandes_rattachement       DemandeRattachementCoiffeur[] @relation("DemandeurRattachement")
+  paiements_enregistres       Paiement[]                    @relation("EnregistreurPaiement")
+
+  @@map("utilisateurs")
+}
+
+model Role {
+  id String @id @default(uuid()) @db.Uuid
+
+  code        String  @unique @db.VarChar(50)
+  nom         String  @db.VarChar(100)
+  description String? @db.Text
+  est_systeme  Boolean @default(false)
+  date_creation DateTime @default(now())
+
+  utilisateurs UtilisateurRole[]
+
+  @@map("roles")
+}
+
+model UtilisateurRole {
+  utilisateur_id String @db.Uuid
+  role_id        String @db.Uuid
+  date_attribution DateTime @default(now())
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+  role        Role        @relation(fields: [role_id], references: [id], onDelete: Cascade)
+
+  @@id([utilisateur_id, role_id])
+  @@index([role_id])
+  @@map("utilisateurs_roles")
+}
+
+// ============================================================
+// SALONS ET COIFFEURS
+// ============================================================
+
+model Salon {
+  id String @id @default(uuid()) @db.Uuid
+
+  nom         String  @db.VarChar(150)
+  description String? @db.Text
+  adresse     String  @db.VarChar(255)
+  ville       String  @db.VarChar(100)
+  quartier    String? @db.VarChar(100)
+  telephone   String  @db.VarChar(20)
+  email       String? @db.VarChar(255)
+
+  latitude  Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
+  photo_url String?  @db.VarChar(500)
+
+  // Le salon est inactif jusqu'Ã  la complÃ©tude technique du dossier.
+  est_actif Boolean @default(false)
+
+  responsable_id String @db.Uuid
+  date_creation  DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  responsable Utilisateur @relation("ResponsableSalon", fields: [responsable_id], references: [id], onDelete: Restrict)
+
+  coiffeurs                    ProfilCoiffeur[]
+  prestations                  Prestation[]
+  invitations_coiffeurs        InvitationCoiffeur[]
+  demandes_rattachement        DemandeRattachementCoiffeur[]
+  dossier_verification         DossierVerificationSalon?
+
+  @@index([ville])
+  @@index([responsable_id])
+  @@index([est_actif])
+  @@map("salons")
+}
+
+model ProfilCoiffeur {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @unique @db.Uuid
+  salon_id       String @db.Uuid
+
+  specialite        String? @db.VarChar(150)
+  biographie        String? @db.Text
+  experience_annees Int     @default(0)
+  est_actif         Boolean @default(true)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Restrict)
+  salon       Salon       @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+
+  reservations     Reservation[]
+  disponibilites   Disponibilite[]
+  indisponibilites Indisponibilite[]
+  avis             Avis[]
+  favoris          Favori[]
+
+  @@index([salon_id])
+  @@map("profils_coiffeurs")
+}
+
+model Prestation {
+  id       String @id @default(uuid()) @db.Uuid
+  salon_id String @db.Uuid
+
+  nom           String  @db.VarChar(150)
+  description   String? @db.Text
+  // GNF sans fraction monÃ©taire.
+  prix          Decimal @db.Decimal(14, 0)
+  duree_minutes Int
+  est_actif     Boolean @default(true)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  salon        Salon         @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+  reservations Reservation[]
+
+  @@index([salon_id])
+  @@index([est_actif])
+  @@map("prestations")
+}
+
+// ============================================================
+// RESERVATIONS, DISPONIBILITES ET INDISPONIBILITES
+// ============================================================
+
+model Reservation {
+  id String @id @default(uuid()) @db.Uuid
+
+  client_id     String @db.Uuid
+  coiffeur_id   String @db.Uuid
+  prestation_id String @db.Uuid
+
+  date_reservation DateTime @db.Date
+  heure_debut      DateTime @db.Time(0)
+  heure_fin        DateTime @db.Time(0)
+
+  // Copie immuable du prix au moment de la rÃ©servation.
+  price_snapshot_gnf Decimal @db.Decimal(14, 0)
+
+  statut       StatutReservation @default(EN_ATTENTE)
+  commentaire String?           @db.Text
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  client     Utilisateur    @relation(fields: [client_id], references: [id], onDelete: Restrict)
+  coiffeur   ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Restrict)
+  prestation Prestation     @relation(fields: [prestation_id], references: [id], onDelete: Restrict)
+  paiement   Paiement?
+  avis       Avis?
+
+  @@index([client_id])
+  @@index([coiffeur_id, date_reservation])
+  @@index([prestation_id])
+  @@index([date_reservation])
+  @@index([statut])
+  @@map("reservations")
+}
+
+model Disponibilite {
+  id          String @id @default(uuid()) @db.Uuid
+  coiffeur_id String @db.Uuid
+
+  jour_semaine Int
+  heure_debut  DateTime @db.Time(0)
+  heure_fin    DateTime @db.Time(0)
+  est_actif    Boolean  @default(true)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  coiffeur ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Cascade)
+
+  @@index([coiffeur_id])
+  @@index([jour_semaine])
+  @@map("disponibilites")
+}
+
+model Indisponibilite {
+  id          String @id @default(uuid()) @db.Uuid
+  coiffeur_id String @db.Uuid
+
+  date_debut DateTime
+  date_fin   DateTime
+  motif      String?  @db.VarChar(255)
+  est_actif  Boolean  @default(true)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  coiffeur ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Cascade)
+
+  @@index([coiffeur_id])
+  @@index([date_debut, date_fin])
+  @@index([est_actif])
+  @@map("indisponibilites")
+}
+
+// ============================================================
+// PAIEMENTS
+// ============================================================
+
+model Paiement {
+  id String @id @default(uuid()) @db.Uuid
+
+  // Unique : au maximum un paiement intÃ©gral par rÃ©servation.
+  reservation_id String @unique @db.Uuid
+  enregistre_par_id String @db.Uuid
+
+  montant Decimal @db.Decimal(14, 0)
+  mode    ModePaiement    @default(SUR_PLACE)
+  methode MethodePaiement
+  statut  StatutPaiement  @default(REUSSI)
+
+  reference     String?  @unique @db.VarChar(150)
+  date_paiement DateTime @default(now())
+  date_creation DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  reservation  Reservation @relation(fields: [reservation_id], references: [id], onDelete: Restrict)
+  enregistreur  Utilisateur @relation("EnregistreurPaiement", fields: [enregistre_par_id], references: [id], onDelete: Restrict)
+
+  @@index([enregistre_par_id])
+  @@index([statut])
+  @@index([date_paiement])
+  @@map("paiements")
+}
+
+// ============================================================
+// AVIS, NOTIFICATIONS ET FAVORIS
+// ============================================================
+
+model Avis {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  coiffeur_id    String @db.Uuid
+  reservation_id String @unique @db.Uuid
+
+  note        Int
+  commentaire String? @db.Text
+  statut      StatutAvis @default(EN_ATTENTE)
+
+  date_publication  DateTime?
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  utilisateur Utilisateur    @relation(fields: [utilisateur_id], references: [id], onDelete: Restrict)
+  coiffeur    ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Restrict)
+  reservation Reservation    @relation(fields: [reservation_id], references: [id], onDelete: Restrict)
+
+  @@index([utilisateur_id])
+  @@index([coiffeur_id])
+  @@index([statut])
+  @@index([date_creation])
+  @@map("avis")
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  type           TypeNotification
+  titre          String @db.VarChar(150)
+  message        String @db.Text
+  donnees        Json?
+  est_lue        Boolean @default(false)
+  date_lecture   DateTime?
+  date_creation DateTime @default(now())
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@index([utilisateur_id, est_lue])
+  @@index([date_creation])
+  @@index([type])
+  @@map("notifications")
+}
+
+model Favori {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  coiffeur_id    String @db.Uuid
+  date_creation  DateTime @default(now())
+
+  utilisateur Utilisateur    @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+  coiffeur    ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Cascade)
+
+  @@unique([utilisateur_id, coiffeur_id])
+  @@index([utilisateur_id])
+  @@index([coiffeur_id])
+  @@map("favoris")
+}
+
+// ============================================================
+// AUDIT ET HISTORIQUE
+// ============================================================
+
+model JournalAudit {
+  id             String   @id @default(uuid()) @db.Uuid
+  utilisateur_id String?  @db.Uuid
+  action         String   @db.VarChar(100)
+  entite         String   @db.VarChar(100)
+  entite_id      String?  @db.VarChar(100)
+  anciennes_valeurs Json?
+  nouvelles_valeurs Json?
+  adresse_ip     String?  @db.VarChar(45)
+  user_agent     String?  @db.Text
+  date_creation  DateTime @default(now())
+
+  utilisateur Utilisateur? @relation(fields: [utilisateur_id], references: [id], onDelete: SetNull)
+
+  @@index([utilisateur_id])
+  @@index([entite, entite_id])
+  @@index([action])
+  @@index([date_creation])
+  @@map("journal_audit")
+}
+
+model Historique {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  type           TypeHistorique
+  titre          String @db.VarChar(150)
+  description    String? @db.Text
+  entite         String? @db.VarChar(100)
+  entite_id      String? @db.VarChar(100)
+  donnees        Json?
+  date_creation  DateTime @default(now())
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Restrict)
+
+  @@index([utilisateur_id, date_creation])
+  @@index([type])
+  @@index([entite, entite_id])
+  @@map("historiques")
+}
+
+// ============================================================
+// VERIFICATION OTP
+// ============================================================
+
+model VerificationOTP {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  motif          MotifVerificationOTP
+  code_hash      String @db.VarChar(255)
+
+  // Identifiant de contexte (ex. rÃ©servation ou invitation).
+  // Il ne remplace pas une clÃ© Ã©trangÃ¨re mÃ©tier.
+  reference_operation String? @db.VarChar(100)
+
+  date_expiration    DateTime
+  nombre_tentatives  Int      @default(0)
+  est_utilise        Boolean  @default(false)
+  date_utilisation   DateTime?
+  date_creation      DateTime @default(now())
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@index([utilisateur_id, motif, date_creation])
+  @@index([date_expiration])
+  @@map("verifications_otp")
+}
+
+// ============================================================
+// INVITATIONS ET DEMANDES DE RATTACHEMENT DES COIFFEURS
+// ============================================================
+
+model InvitationCoiffeur {
+  id String @id @default(uuid()) @db.Uuid
+
+  salon_id       String @db.Uuid
+  inviteur_id    String @db.Uuid
+  destinataire_id String? @db.Uuid
+
+  telephone_destinataire String @db.VarChar(20)
+  jeton_hash             String @unique @db.VarChar(255)
+  statut                 StatutInvitationCoiffeur @default(EN_ATTENTE)
+
+  date_expiration  DateTime
+  date_acceptation DateTime?
+  date_refus       DateTime?
+  date_confirmation DateTime?
+  date_creation    DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  salon        Salon       @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+  inviteur     Utilisateur @relation("InviteurCoiffeur", fields: [inviteur_id], references: [id], onDelete: Restrict)
+  destinataire Utilisateur? @relation("DestinataireInvitationCoiffeur", fields: [destinataire_id], references: [id], onDelete: SetNull)
+
+  @@index([salon_id, statut])
+  @@index([inviteur_id])
+  @@index([destinataire_id])
+  @@index([telephone_destinataire])
+  @@index([date_expiration])
+  @@map("invitations_coiffeurs")
+}
+
+model DemandeRattachementCoiffeur {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  salon_id       String @db.Uuid
+  statut         StatutDemandeRattachement @default(EN_ATTENTE)
+
+  message           String?  @db.Text
+  date_expiration   DateTime?
+  date_decision     DateTime?
+  motif_decision    String?  @db.Text
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  demandeur Utilisateur @relation("DemandeurRattachement", fields: [utilisateur_id], references: [id], onDelete: Restrict)
+  salon     Salon       @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+
+  @@index([utilisateur_id, statut])
+  @@index([salon_id, statut])
+  @@index([date_expiration])
+  @@map("demandes_rattachement_coiffeurs")
+}
+
+// ============================================================
+// DOSSIER DE VERIFICATION DU SALON ET DOCUMENTS
+// ============================================================
+
+model DossierVerificationSalon {
+  id String @id @default(uuid()) @db.Uuid
+
+  salon_id String @unique @db.Uuid
+
+  statut_identite_responsable  StatutVerification @default(NON_SOUMIS)
+  statut_autorite_responsable  StatutVerification @default(NON_SOUMIS)
+  statut_existence_salon       StatutVerification @default(NON_SOUMIS)
+  statut_localisation_salon    StatutVerification @default(NON_SOUMIS)
+
+  est_complet_techniquement Boolean @default(false)
+  date_soumission            DateTime?
+  date_derniere_verification DateTime?
+  date_creation              DateTime @default(now())
+  date_modification          DateTime @updatedAt
+
+  salon      Salon                       @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+  documents  DocumentJustificatifSalon[]
+
+  @@map("dossiers_verification_salons")
+}
+
+model DocumentJustificatifSalon {
+  id String @id @default(uuid()) @db.Uuid
+
+  dossier_id String @db.Uuid
+
+  // Une clÃ© de groupe permet de conserver plusieurs versions d'un mÃªme justificatif.
+  groupe_document_id String @db.Uuid
+  categorie          CategorieDocumentSalon
+  version            Int @default(1)
+
+  nom_fichier       String @db.VarChar(255)
+  cle_stockage      String @db.VarChar(500)
+  type_mime         String @db.VarChar(100)
+  taille_octets     BigInt
+  statut            StatutDocumentSalon @default(TRANSMIS)
+  motif_refus       String? @db.Text
+  date_transmission DateTime @default(now())
+  date_decision     DateTime?
+
+  dossier DossierVerificationSalon @relation(fields: [dossier_id], references: [id], onDelete: Restrict)
+
+  @@unique([dossier_id, groupe_document_id, version])
+  @@index([dossier_id, categorie, statut])
+  @@index([groupe_document_id])
+  @@map("documents_justificatifs_salons")
+}
+
+
+============================================================
+6. MIGRATIONS PRISMA ET SQL
+============================================================
+
+------------------------------------------------------------
+FICHIER : prisma\migrations\20261208224957_initial_setup\migration.sql
+------------------------------------------------------------
+-- CreateEnum
+CREATE TYPE "ModePaiement" AS ENUM ('SUR_PLACE', 'EN_LIGNE');
+
+-- CreateEnum
+CREATE TYPE "MethodePaiement" AS ENUM ('ESPECES', 'ORANGE_MONEY', 'MTN_MOBILE_MONEY');
+
+-- CreateEnum
+CREATE TYPE "StatutPaiement" AS ENUM ('EN_ATTENTE', 'REUSSI', 'ECHOUE', 'REMBOURSE');
+
+-- CreateEnum
+CREATE TYPE "StatutAvis" AS ENUM ('EN_ATTENTE', 'PUBLIE', 'MASQUE', 'REJETE');
+
+-- CreateEnum
+CREATE TYPE "TypeNotification" AS ENUM ('NOUVELLE_RESERVATION', 'RESERVATION_CONFIRMEE', 'RESERVATION_ANNULEE', 'RAPPEL_RENDEZ_VOUS', 'PAIEMENT_CONFIRME', 'NOUVEL_AVIS', 'MODIFICATION_RESERVATION', 'INFORMATION_GENERALE');
+
+-- CreateEnum
+CREATE TYPE "TypeHistorique" AS ENUM ('RESERVATION_CREEE', 'RESERVATION_CONFIRMEE', 'RESERVATION_MODIFIEE', 'RESERVATION_ANNULEE', 'PRESTATION_TERMINEE', 'PAIEMENT_EFFECTUE', 'PAIEMENT_REMBOURSE', 'AVIS_PUBLIE', 'COMPTE_MODIFIE');
+
+-- CreateTable
+CREATE TABLE "utilisateurs" (
+    "id" UUID NOT NULL,
+    "nom" VARCHAR(100) NOT NULL,
+    "prenom" VARCHAR(100) NOT NULL,
+    "adresse_email" VARCHAR(255) NOT NULL,
+    "telephone" VARCHAR(20),
+    "mot_de_passe_hash" VARCHAR(255) NOT NULL,
+    "photo_url" VARCHAR(500),
+    "est_actif" BOOLEAN NOT NULL DEFAULT true,
+    "email_verifie" BOOLEAN NOT NULL DEFAULT false,
+    "telephone_verifie" BOOLEAN NOT NULL DEFAULT false,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "utilisateurs_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "roles" (
+    "id" UUID NOT NULL,
+    "code" VARCHAR(50) NOT NULL,
+    "nom" VARCHAR(100) NOT NULL,
+    "description" TEXT,
+    "est_systeme" BOOLEAN NOT NULL DEFAULT false,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "roles_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "utilisateurs_roles" (
+    "utilisateur_id" UUID NOT NULL,
+    "role_id" UUID NOT NULL,
+    "date_attribution" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "utilisateurs_roles_pkey" PRIMARY KEY ("utilisateur_id","role_id")
+);
+
+-- CreateTable
+CREATE TABLE "salons" (
+    "id" UUID NOT NULL,
+    "nom" VARCHAR(150) NOT NULL,
+    "description" TEXT,
+    "adresse" VARCHAR(255) NOT NULL,
+    "ville" VARCHAR(100) NOT NULL,
+    "quartier" VARCHAR(100),
+    "telephone" VARCHAR(20) NOT NULL,
+    "email" VARCHAR(255),
+    "latitude" DECIMAL(10,7),
+    "longitude" DECIMAL(10,7),
+    "photo_url" VARCHAR(500),
+    "est_actif" BOOLEAN NOT NULL DEFAULT true,
+    "responsable_id" UUID NOT NULL,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "salons_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "profils_coiffeurs" (
+    "id" UUID NOT NULL,
+    "utilisateur_id" UUID NOT NULL,
+    "salon_id" UUID NOT NULL,
+    "specialite" VARCHAR(150),
+    "biographie" TEXT,
+    "experience_annees" INTEGER NOT NULL DEFAULT 0,
+    "est_actif" BOOLEAN NOT NULL DEFAULT true,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "profils_coiffeurs_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "prestations" (
+    "id" UUID NOT NULL,
+    "salon_id" UUID NOT NULL,
+    "nom" VARCHAR(150) NOT NULL,
+    "description" TEXT,
+    "prix" DECIMAL(10,2) NOT NULL,
+    "duree_minutes" INTEGER NOT NULL,
+    "est_actif" BOOLEAN NOT NULL DEFAULT true,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "prestations_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "reservations" (
+    "id" UUID NOT NULL,
+    "client_id" UUID NOT NULL,
+    "coiffeur_id" UUID NOT NULL,
+    "prestation_id" UUID NOT NULL,
+    "date_reservation" DATE NOT NULL,
+    "heure_debut" TIME(0) NOT NULL,
+    "heure_fin" TIME(0) NOT NULL,
+    "prix_total" DECIMAL(10,2) NOT NULL,
+    "statut" VARCHAR(30) NOT NULL DEFAULT 'EN_ATTENTE',
+    "commentaire" TEXT,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "reservations_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "disponibilites" (
+    "id" UUID NOT NULL,
+    "coiffeur_id" UUID NOT NULL,
+    "jour_semaine" INTEGER NOT NULL,
+    "heure_debut" TIME(0) NOT NULL,
+    "heure_fin" TIME(0) NOT NULL,
+    "est_actif" BOOLEAN NOT NULL DEFAULT true,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "disponibilites_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "indisponibilites" (
+    "id" UUID NOT NULL,
+    "coiffeur_id" UUID NOT NULL,
+    "date_debut" TIMESTAMP(3) NOT NULL,
+    "date_fin" TIMESTAMP(3) NOT NULL,
+    "motif" VARCHAR(255),
+    "est_actif" BOOLEAN NOT NULL DEFAULT true,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "indisponibilites_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "paiements" (
+    "id" UUID NOT NULL,
+    "reservation_id" UUID NOT NULL,
+    "montant" DECIMAL(10,2) NOT NULL,
+    "mode" "ModePaiement" NOT NULL,
+    "methode" "MethodePaiement" NOT NULL,
+    "statut" "StatutPaiement" NOT NULL DEFAULT 'EN_ATTENTE',
+    "reference" VARCHAR(150),
+    "date_paiement" TIMESTAMP(3),
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "paiements_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "avis" (
+    "id" UUID NOT NULL,
+    "utilisateur_id" UUID NOT NULL,
+    "coiffeur_id" UUID NOT NULL,
+    "reservation_id" UUID NOT NULL,
+    "note" INTEGER NOT NULL,
+    "commentaire" TEXT,
+    "statut" "StatutAvis" NOT NULL DEFAULT 'EN_ATTENTE',
+    "date_publication" TIMESTAMP(3),
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "avis_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "notifications" (
+    "id" UUID NOT NULL,
+    "utilisateur_id" UUID NOT NULL,
+    "type" "TypeNotification" NOT NULL,
+    "titre" VARCHAR(150) NOT NULL,
+    "message" TEXT NOT NULL,
+    "donnees" JSONB,
+    "est_lue" BOOLEAN NOT NULL DEFAULT false,
+    "date_lecture" TIMESTAMP(3),
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "notifications_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "favoris" (
+    "id" UUID NOT NULL,
+    "utilisateur_id" UUID NOT NULL,
+    "coiffeur_id" UUID NOT NULL,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "favoris_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "journal_audit" (
+    "id" UUID NOT NULL,
+    "utilisateur_id" UUID,
+    "action" VARCHAR(100) NOT NULL,
+    "entite" VARCHAR(100) NOT NULL,
+    "entite_id" VARCHAR(100),
+    "anciennes_valeurs" JSONB,
+    "nouvelles_valeurs" JSONB,
+    "adresse_ip" VARCHAR(45),
+    "user_agent" TEXT,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "journal_audit_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "historiques" (
+    "id" UUID NOT NULL,
+    "utilisateur_id" UUID NOT NULL,
+    "type" "TypeHistorique" NOT NULL,
+    "titre" VARCHAR(150) NOT NULL,
+    "description" TEXT,
+    "entite" VARCHAR(100),
+    "entite_id" VARCHAR(100),
+    "donnees" JSONB,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "historiques_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "utilisateurs_adresse_email_key" ON "utilisateurs"("adresse_email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "utilisateurs_telephone_key" ON "utilisateurs"("telephone");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "roles_code_key" ON "roles"("code");
+
+-- CreateIndex
+CREATE INDEX "utilisateurs_roles_role_id_idx" ON "utilisateurs_roles"("role_id");
+
+-- CreateIndex
+CREATE INDEX "salons_ville_idx" ON "salons"("ville");
+
+-- CreateIndex
+CREATE INDEX "salons_responsable_id_idx" ON "salons"("responsable_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "profils_coiffeurs_utilisateur_id_key" ON "profils_coiffeurs"("utilisateur_id");
+
+-- CreateIndex
+CREATE INDEX "profils_coiffeurs_salon_id_idx" ON "profils_coiffeurs"("salon_id");
+
+-- CreateIndex
+CREATE INDEX "prestations_salon_id_idx" ON "prestations"("salon_id");
+
+-- CreateIndex
+CREATE INDEX "prestations_est_actif_idx" ON "prestations"("est_actif");
+
+-- CreateIndex
+CREATE INDEX "reservations_client_id_idx" ON "reservations"("client_id");
+
+-- CreateIndex
+CREATE INDEX "reservations_coiffeur_id_idx" ON "reservations"("coiffeur_id");
+
+-- CreateIndex
+CREATE INDEX "reservations_prestation_id_idx" ON "reservations"("prestation_id");
+
+-- CreateIndex
+CREATE INDEX "reservations_date_reservation_idx" ON "reservations"("date_reservation");
+
+-- CreateIndex
+CREATE INDEX "reservations_statut_idx" ON "reservations"("statut");
+
+-- CreateIndex
+CREATE INDEX "disponibilites_coiffeur_id_idx" ON "disponibilites"("coiffeur_id");
+
+-- CreateIndex
+CREATE INDEX "disponibilites_jour_semaine_idx" ON "disponibilites"("jour_semaine");
+
+-- CreateIndex
+CREATE INDEX "indisponibilites_coiffeur_id_idx" ON "indisponibilites"("coiffeur_id");
+
+-- CreateIndex
+CREATE INDEX "indisponibilites_date_debut_date_fin_idx" ON "indisponibilites"("date_debut", "date_fin");
+
+-- CreateIndex
+CREATE INDEX "indisponibilites_est_actif_idx" ON "indisponibilites"("est_actif");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "paiements_reference_key" ON "paiements"("reference");
+
+-- CreateIndex
+CREATE INDEX "paiements_reservation_id_idx" ON "paiements"("reservation_id");
+
+-- CreateIndex
+CREATE INDEX "paiements_statut_idx" ON "paiements"("statut");
+
+-- CreateIndex
+CREATE INDEX "paiements_date_creation_idx" ON "paiements"("date_creation");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "avis_reservation_id_key" ON "avis"("reservation_id");
+
+-- CreateIndex
+CREATE INDEX "avis_utilisateur_id_idx" ON "avis"("utilisateur_id");
+
+-- CreateIndex
+CREATE INDEX "avis_coiffeur_id_idx" ON "avis"("coiffeur_id");
+
+-- CreateIndex
+CREATE INDEX "avis_statut_idx" ON "avis"("statut");
+
+-- CreateIndex
+CREATE INDEX "avis_date_creation_idx" ON "avis"("date_creation");
+
+-- CreateIndex
+CREATE INDEX "notifications_utilisateur_id_est_lue_idx" ON "notifications"("utilisateur_id", "est_lue");
+
+-- CreateIndex
+CREATE INDEX "notifications_date_creation_idx" ON "notifications"("date_creation");
+
+-- CreateIndex
+CREATE INDEX "notifications_type_idx" ON "notifications"("type");
+
+-- CreateIndex
+CREATE INDEX "favoris_utilisateur_id_idx" ON "favoris"("utilisateur_id");
+
+-- CreateIndex
+CREATE INDEX "favoris_coiffeur_id_idx" ON "favoris"("coiffeur_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "favoris_utilisateur_id_coiffeur_id_key" ON "favoris"("utilisateur_id", "coiffeur_id");
+
+-- CreateIndex
+CREATE INDEX "journal_audit_utilisateur_id_idx" ON "journal_audit"("utilisateur_id");
+
+-- CreateIndex
+CREATE INDEX "journal_audit_entite_entite_id_idx" ON "journal_audit"("entite", "entite_id");
+
+-- CreateIndex
+CREATE INDEX "journal_audit_action_idx" ON "journal_audit"("action");
+
+-- CreateIndex
+CREATE INDEX "journal_audit_date_creation_idx" ON "journal_audit"("date_creation");
+
+-- CreateIndex
+CREATE INDEX "historiques_utilisateur_id_date_creation_idx" ON "historiques"("utilisateur_id", "date_creation");
+
+-- CreateIndex
+CREATE INDEX "historiques_type_idx" ON "historiques"("type");
+
+-- CreateIndex
+CREATE INDEX "historiques_entite_entite_id_idx" ON "historiques"("entite", "entite_id");
+
+-- AddForeignKey
+ALTER TABLE "utilisateurs_roles" ADD CONSTRAINT "utilisateurs_roles_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "utilisateurs_roles" ADD CONSTRAINT "utilisateurs_roles_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "salons" ADD CONSTRAINT "salons_responsable_id_fkey" FOREIGN KEY ("responsable_id") REFERENCES "utilisateurs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "profils_coiffeurs" ADD CONSTRAINT "profils_coiffeurs_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "profils_coiffeurs" ADD CONSTRAINT "profils_coiffeurs_salon_id_fkey" FOREIGN KEY ("salon_id") REFERENCES "salons"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "prestations" ADD CONSTRAINT "prestations_salon_id_fkey" FOREIGN KEY ("salon_id") REFERENCES "salons"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "reservations" ADD CONSTRAINT "reservations_client_id_fkey" FOREIGN KEY ("client_id") REFERENCES "utilisateurs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "reservations" ADD CONSTRAINT "reservations_coiffeur_id_fkey" FOREIGN KEY ("coiffeur_id") REFERENCES "profils_coiffeurs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "reservations" ADD CONSTRAINT "reservations_prestation_id_fkey" FOREIGN KEY ("prestation_id") REFERENCES "prestations"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "disponibilites" ADD CONSTRAINT "disponibilites_coiffeur_id_fkey" FOREIGN KEY ("coiffeur_id") REFERENCES "profils_coiffeurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "indisponibilites" ADD CONSTRAINT "indisponibilites_coiffeur_id_fkey" FOREIGN KEY ("coiffeur_id") REFERENCES "profils_coiffeurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "paiements" ADD CONSTRAINT "paiements_reservation_id_fkey" FOREIGN KEY ("reservation_id") REFERENCES "reservations"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "avis" ADD CONSTRAINT "avis_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "avis" ADD CONSTRAINT "avis_coiffeur_id_fkey" FOREIGN KEY ("coiffeur_id") REFERENCES "profils_coiffeurs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "avis" ADD CONSTRAINT "avis_reservation_id_fkey" FOREIGN KEY ("reservation_id") REFERENCES "reservations"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "notifications" ADD CONSTRAINT "notifications_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "favoris" ADD CONSTRAINT "favoris_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "favoris" ADD CONSTRAINT "favoris_coiffeur_id_fkey" FOREIGN KEY ("coiffeur_id") REFERENCES "profils_coiffeurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "journal_audit" ADD CONSTRAINT "journal_audit_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "historiques" ADD CONSTRAINT "historiques_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+
+------------------------------------------------------------
+FICHIER : prisma\migrations\20261209101749_telephone_obligatoire_email_facultatif\migration.sql
+------------------------------------------------------------
+/*
+  Warnings:
+
+  - Made the column `telephone` on table `utilisateurs` required. This step will fail if there are existing NULL values in that column.
+
+*/
+-- AlterTable
+ALTER TABLE "utilisateurs" ALTER COLUMN "adresse_email" DROP NOT NULL,
+ALTER COLUMN "telephone" SET NOT NULL;
+
+
+------------------------------------------------------------
+FICHIER : prisma\migrations\20261209105619_ajout_version_jeton_utilisateur\migration.sql
+------------------------------------------------------------
+-- AlterTable
+ALTER TABLE "utilisateurs" ADD COLUMN     "version_jeton" INTEGER NOT NULL DEFAULT 0;
+
+
+------------------------------------------------------------
+FICHIER : prisma\migrations\20261214090507_evolution_schema\migration.sql
+------------------------------------------------------------
+/*
+  Warnings:
+
+  - The values [EN_LIGNE] on the enum `ModePaiement` will be removed. If these variants are still used in the database, this will fail.
+  - You are about to alter the column `montant` on the `paiements` table. The data in that column could be lost. The data in that column will be cast from `Decimal(10,2)` to `Decimal(14,0)`.
+  - You are about to alter the column `prix` on the `prestations` table. The data in that column could be lost. The data in that column will be cast from `Decimal(10,2)` to `Decimal(14,0)`.
+  - You are about to drop the column `prix_total` on the `reservations` table. All the data in the column will be lost.
+  - The `statut` column on the `reservations` table would be dropped and recreated. This will lead to data loss if there is data in the column.
+  - A unique constraint covering the columns `[reservation_id]` on the table `paiements` will be added. If there are existing duplicate values, this will fail.
+  - Added the required column `enregistre_par_id` to the `paiements` table without a default value. This is not possible if the table is not empty.
+  - Made the column `date_paiement` on table `paiements` required. This step will fail if there are existing NULL values in that column.
+  - Added the required column `price_snapshot_gnf` to the `reservations` table without a default value. This is not possible if the table is not empty.
+
+*/
+-- CreateEnum
+CREATE TYPE "StatutReservation" AS ENUM ('EN_ATTENTE', 'CONFIRMEE', 'REFUSEE', 'EN_COURS', 'TERMINEE', 'ANNULEE');
+
+-- CreateEnum
+CREATE TYPE "MotifVerificationOTP" AS ENUM ('RESERVATION', 'ACCEPTATION_INVITATION', 'DECLARATION_SALON');
+
+-- CreateEnum
+CREATE TYPE "StatutInvitationCoiffeur" AS ENUM ('EN_ATTENTE', 'ACCEPTEE', 'REFUSEE', 'EXPIREE', 'ANNULEE', 'CONFIRMEE');
+
+-- CreateEnum
+CREATE TYPE "StatutDemandeRattachement" AS ENUM ('EN_ATTENTE', 'ACCEPTEE', 'REFUSEE', 'ANNULEE', 'EXPIREE');
+
+-- CreateEnum
+CREATE TYPE "StatutVerification" AS ENUM ('NON_SOUMIS', 'A_VERIFIER', 'VALIDE', 'REFUSE');
+
+-- CreateEnum
+CREATE TYPE "CategorieDocumentSalon" AS ENUM ('IDENTITE_RESPONSABLE', 'FACTURE_ELECTRICITE', 'PHOTO_SALON');
+
+-- CreateEnum
+CREATE TYPE "StatutDocumentSalon" AS ENUM ('TRANSMIS', 'ACCEPTE', 'REFUSE', 'REMPLACE');
+
+-- AlterEnum
+BEGIN;
+CREATE TYPE "ModePaiement_new" AS ENUM ('SUR_PLACE');
+ALTER TABLE "paiements" ALTER COLUMN "mode" TYPE "ModePaiement_new" USING ("mode"::text::"ModePaiement_new");
+ALTER TYPE "ModePaiement" RENAME TO "ModePaiement_old";
+ALTER TYPE "ModePaiement_new" RENAME TO "ModePaiement";
+DROP TYPE "public"."ModePaiement_old";
+COMMIT;
+
+-- AlterEnum
+-- This migration adds more than one value to an enum.
+-- With PostgreSQL versions 11 and earlier, this is not possible
+-- in a single migration. This can be worked around by creating
+-- multiple migrations, each migration adding only one value to
+-- the enum.
+
+
+ALTER TYPE "TypeHistorique" ADD VALUE 'INVITATION_COIFFEUR_CREEE';
+ALTER TYPE "TypeHistorique" ADD VALUE 'INVITATION_COIFFEUR_ACCEPTEE';
+ALTER TYPE "TypeHistorique" ADD VALUE 'INVITATION_COIFFEUR_REFUSEE';
+ALTER TYPE "TypeHistorique" ADD VALUE 'RATTACHEMENT_DEMANDE';
+ALTER TYPE "TypeHistorique" ADD VALUE 'RATTACHEMENT_CONFIRME';
+ALTER TYPE "TypeHistorique" ADD VALUE 'RATTACHEMENT_REFUSE';
+ALTER TYPE "TypeHistorique" ADD VALUE 'DOSSIER_SALON_MODIFIE';
+ALTER TYPE "TypeHistorique" ADD VALUE 'DOCUMENT_SALON_TRANSMIS';
+
+-- AlterEnum
+-- This migration adds more than one value to an enum.
+-- With PostgreSQL versions 11 and earlier, this is not possible
+-- in a single migration. This can be worked around by creating
+-- multiple migrations, each migration adding only one value to
+-- the enum.
+
+
+ALTER TYPE "TypeNotification" ADD VALUE 'PAIEMENT_ENREGISTRE_PAR_COIFFEUR';
+ALTER TYPE "TypeNotification" ADD VALUE 'INVITATION_COIFFEUR_RECUE';
+ALTER TYPE "TypeNotification" ADD VALUE 'INVITATION_COIFFEUR_ACCEPTEE';
+ALTER TYPE "TypeNotification" ADD VALUE 'INVITATION_COIFFEUR_REFUSEE';
+ALTER TYPE "TypeNotification" ADD VALUE 'DEMANDE_RATTACHEMENT_RECUE';
+ALTER TYPE "TypeNotification" ADD VALUE 'DEMANDE_RATTACHEMENT_ACCEPTEE';
+ALTER TYPE "TypeNotification" ADD VALUE 'DEMANDE_RATTACHEMENT_REFUSEE';
+
+-- DropForeignKey
+ALTER TABLE "historiques" DROP CONSTRAINT "historiques_utilisateur_id_fkey";
+
+-- DropForeignKey
+ALTER TABLE "profils_coiffeurs" DROP CONSTRAINT "profils_coiffeurs_utilisateur_id_fkey";
+
+-- DropIndex
+DROP INDEX "paiements_date_creation_idx";
+
+-- DropIndex
+DROP INDEX "paiements_reservation_id_idx";
+
+-- DropIndex
+DROP INDEX "reservations_coiffeur_id_idx";
+
+-- AlterTable
+ALTER TABLE "paiements" ADD COLUMN     "enregistre_par_id" UUID NOT NULL,
+ALTER COLUMN "montant" SET DATA TYPE DECIMAL(14,0),
+ALTER COLUMN "mode" SET DEFAULT 'SUR_PLACE',
+ALTER COLUMN "statut" SET DEFAULT 'REUSSI',
+ALTER COLUMN "date_paiement" SET NOT NULL,
+ALTER COLUMN "date_paiement" SET DEFAULT CURRENT_TIMESTAMP;
+
+-- AlterTable
+ALTER TABLE "prestations" ALTER COLUMN "prix" SET DATA TYPE DECIMAL(14,0);
+
+-- AlterTable
+ALTER TABLE "reservations" DROP COLUMN "prix_total",
+ADD COLUMN     "price_snapshot_gnf" DECIMAL(14,0) NOT NULL,
+DROP COLUMN "statut",
+ADD COLUMN     "statut" "StatutReservation" NOT NULL DEFAULT 'EN_ATTENTE';
+
+-- AlterTable
+ALTER TABLE "salons" ALTER COLUMN "est_actif" SET DEFAULT false;
+
+-- CreateTable
+CREATE TABLE "verifications_otp" (
+    "id" UUID NOT NULL,
+    "utilisateur_id" UUID NOT NULL,
+    "motif" "MotifVerificationOTP" NOT NULL,
+    "code_hash" VARCHAR(255) NOT NULL,
+    "reference_operation" VARCHAR(100),
+    "date_expiration" TIMESTAMP(3) NOT NULL,
+    "nombre_tentatives" INTEGER NOT NULL DEFAULT 0,
+    "est_utilise" BOOLEAN NOT NULL DEFAULT false,
+    "date_utilisation" TIMESTAMP(3),
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "verifications_otp_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "invitations_coiffeurs" (
+    "id" UUID NOT NULL,
+    "salon_id" UUID NOT NULL,
+    "inviteur_id" UUID NOT NULL,
+    "destinataire_id" UUID,
+    "telephone_destinataire" VARCHAR(20) NOT NULL,
+    "jeton_hash" VARCHAR(255) NOT NULL,
+    "statut" "StatutInvitationCoiffeur" NOT NULL DEFAULT 'EN_ATTENTE',
+    "date_expiration" TIMESTAMP(3) NOT NULL,
+    "date_acceptation" TIMESTAMP(3),
+    "date_refus" TIMESTAMP(3),
+    "date_confirmation" TIMESTAMP(3),
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "invitations_coiffeurs_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "demandes_rattachement_coiffeurs" (
+    "id" UUID NOT NULL,
+    "utilisateur_id" UUID NOT NULL,
+    "salon_id" UUID NOT NULL,
+    "statut" "StatutDemandeRattachement" NOT NULL DEFAULT 'EN_ATTENTE',
+    "message" TEXT,
+    "date_expiration" TIMESTAMP(3),
+    "date_decision" TIMESTAMP(3),
+    "motif_decision" TEXT,
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "demandes_rattachement_coiffeurs_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "dossiers_verification_salons" (
+    "id" UUID NOT NULL,
+    "salon_id" UUID NOT NULL,
+    "statut_identite_responsable" "StatutVerification" NOT NULL DEFAULT 'NON_SOUMIS',
+    "statut_autorite_responsable" "StatutVerification" NOT NULL DEFAULT 'NON_SOUMIS',
+    "statut_existence_salon" "StatutVerification" NOT NULL DEFAULT 'NON_SOUMIS',
+    "statut_localisation_salon" "StatutVerification" NOT NULL DEFAULT 'NON_SOUMIS',
+    "est_complet_techniquement" BOOLEAN NOT NULL DEFAULT false,
+    "date_soumission" TIMESTAMP(3),
+    "date_derniere_verification" TIMESTAMP(3),
+    "date_creation" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_modification" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "dossiers_verification_salons_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "documents_justificatifs_salons" (
+    "id" UUID NOT NULL,
+    "dossier_id" UUID NOT NULL,
+    "groupe_document_id" UUID NOT NULL,
+    "categorie" "CategorieDocumentSalon" NOT NULL,
+    "version" INTEGER NOT NULL DEFAULT 1,
+    "nom_fichier" VARCHAR(255) NOT NULL,
+    "cle_stockage" VARCHAR(500) NOT NULL,
+    "type_mime" VARCHAR(100) NOT NULL,
+    "taille_octets" BIGINT NOT NULL,
+    "statut" "StatutDocumentSalon" NOT NULL DEFAULT 'TRANSMIS',
+    "motif_refus" TEXT,
+    "date_transmission" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "date_decision" TIMESTAMP(3),
+
+    CONSTRAINT "documents_justificatifs_salons_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE INDEX "verifications_otp_utilisateur_id_motif_date_creation_idx" ON "verifications_otp"("utilisateur_id", "motif", "date_creation");
+
+-- CreateIndex
+CREATE INDEX "verifications_otp_date_expiration_idx" ON "verifications_otp"("date_expiration");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "invitations_coiffeurs_jeton_hash_key" ON "invitations_coiffeurs"("jeton_hash");
+
+-- CreateIndex
+CREATE INDEX "invitations_coiffeurs_salon_id_statut_idx" ON "invitations_coiffeurs"("salon_id", "statut");
+
+-- CreateIndex
+CREATE INDEX "invitations_coiffeurs_inviteur_id_idx" ON "invitations_coiffeurs"("inviteur_id");
+
+-- CreateIndex
+CREATE INDEX "invitations_coiffeurs_destinataire_id_idx" ON "invitations_coiffeurs"("destinataire_id");
+
+-- CreateIndex
+CREATE INDEX "invitations_coiffeurs_telephone_destinataire_idx" ON "invitations_coiffeurs"("telephone_destinataire");
+
+-- CreateIndex
+CREATE INDEX "invitations_coiffeurs_date_expiration_idx" ON "invitations_coiffeurs"("date_expiration");
+
+-- CreateIndex
+-- CreateIndex
+CREATE INDEX "demandes_rattachement_coiffeurs_utilisateur_id_statut_idx"
+ON "demandes_rattachement_coiffeurs"("utilisateur_id", "statut");
+
+-- CreateIndex
+CREATE INDEX "demandes_rattachement_coiffeurs_salon_id_statut_idx"
+ON "demandes_rattachement_coiffeurs"("salon_id", "statut");
+
+-- CreateIndex
+CREATE INDEX "demandes_rattachement_coiffeurs_date_expiration_idx"
+ON "demandes_rattachement_coiffeurs"("date_expiration");
+
+-- Protection mÃ©tier : un seul rattachement en attente par utilisateur.
+CREATE UNIQUE INDEX "demandes_rattachement_un_seul_en_attente_par_utilisateur"
+ON "demandes_rattachement_coiffeurs"("utilisateur_id")
+WHERE "statut" = 'EN_ATTENTE';
+-- CreateIndex
+CREATE UNIQUE INDEX "dossiers_verification_salons_salon_id_key" ON "dossiers_verification_salons"("salon_id");
+
+-- CreateIndex
+CREATE INDEX "documents_justificatifs_salons_dossier_id_categorie_statut_idx" ON "documents_justificatifs_salons"("dossier_id", "categorie", "statut");
+
+-- CreateIndex
+CREATE INDEX "documents_justificatifs_salons_groupe_document_id_idx" ON "documents_justificatifs_salons"("groupe_document_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "documents_justificatifs_salons_dossier_id_groupe_document_i_key" ON "documents_justificatifs_salons"("dossier_id", "groupe_document_id", "version");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "paiements_reservation_id_key" ON "paiements"("reservation_id");
+
+-- CreateIndex
+CREATE INDEX "paiements_enregistre_par_id_idx" ON "paiements"("enregistre_par_id");
+
+-- CreateIndex
+CREATE INDEX "paiements_date_paiement_idx" ON "paiements"("date_paiement");
+
+-- CreateIndex
+CREATE INDEX "reservations_coiffeur_id_date_reservation_idx" ON "reservations"("coiffeur_id", "date_reservation");
+
+-- CreateIndex
+CREATE INDEX "reservations_statut_idx" ON "reservations"("statut");
+
+-- CreateIndex
+CREATE INDEX "salons_est_actif_idx" ON "salons"("est_actif");
+
+-- AddForeignKey
+ALTER TABLE "profils_coiffeurs" ADD CONSTRAINT "profils_coiffeurs_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "paiements" ADD CONSTRAINT "paiements_enregistre_par_id_fkey" FOREIGN KEY ("enregistre_par_id") REFERENCES "utilisateurs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "historiques" ADD CONSTRAINT "historiques_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "verifications_otp" ADD CONSTRAINT "verifications_otp_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "invitations_coiffeurs" ADD CONSTRAINT "invitations_coiffeurs_salon_id_fkey" FOREIGN KEY ("salon_id") REFERENCES "salons"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "invitations_coiffeurs" ADD CONSTRAINT "invitations_coiffeurs_inviteur_id_fkey" FOREIGN KEY ("inviteur_id") REFERENCES "utilisateurs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "invitations_coiffeurs" ADD CONSTRAINT "invitations_coiffeurs_destinataire_id_fkey" FOREIGN KEY ("destinataire_id") REFERENCES "utilisateurs"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "demandes_rattachement_coiffeurs" ADD CONSTRAINT "demandes_rattachement_coiffeurs_utilisateur_id_fkey" FOREIGN KEY ("utilisateur_id") REFERENCES "utilisateurs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "demandes_rattachement_coiffeurs" ADD CONSTRAINT "demandes_rattachement_coiffeurs_salon_id_fkey" FOREIGN KEY ("salon_id") REFERENCES "salons"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "dossiers_verification_salons" ADD CONSTRAINT "dossiers_verification_salons_salon_id_fkey" FOREIGN KEY ("salon_id") REFERENCES "salons"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "documents_justificatifs_salons" ADD CONSTRAINT "documents_justificatifs_salons_dossier_id_fkey" FOREIGN KEY ("dossier_id") REFERENCES "dossiers_verification_salons"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+
+============================================================
+7. AUTRES FICHIERS DE CONFIGURATION
+============================================================
+
+------------------------------------------------------------
+FICHIER : README.md
+------------------------------------------------------------
+<p align="center">
+  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
+</p>
+
+[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
+[circleci-url]: https://circleci.com/gh/nestjs/nest
+
+  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
+    <p align="center">
+<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
+<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
+<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
+<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
+<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
+<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
+<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
+  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
+    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
+  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
+</p>
+  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
+  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+
+## Description
+
+[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+
+## Project setup
+
+```bash
+$ npm install
+```
+
+## Compile and run the project
+
+```bash
+# development
+$ npm run start
+
+# watch mode
+$ npm run start:dev
+
+# production mode
+$ npm run start:prod
+```
+
+## Run tests
+
+```bash
+# unit tests
+$ npm run test
+
+# e2e tests
+$ npm run test:e2e
+
+# test coverage
+$ npm run test:cov
+```
+
+## Deployment
+
+When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+
+If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+
+```bash
+$ npm install -g @nestjs/mau
+$ mau deploy
+```
+
+With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+
+## Observability
+
+In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+
+[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+
+- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
+- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
+- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
+- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
+- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
+- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
+- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
+- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+
+This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+
+```bash
+$ npx @nestjs/observe link
+```
+
+It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+
+Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
+
+The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+
+## Resources
+
+Check out a few resources that may come in handy when working with NestJS:
+
+- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
+- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
+- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
+- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
+- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
+- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
+- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
+- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
+- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+
+## Support
+
+Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+
+## Stay in touch
+
+- Author - [Kamil MyÅ›liwiec](https://twitter.com/kammysliwiec)
+- Website - [https://nestjs.com](https://nestjs.com/)
+- Twitter - [@nestframework](https://twitter.com/nestframework)
+
+## License
+
+Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+
+------------------------------------------------------------
+FICHIER : .gitignore
+------------------------------------------------------------
+node_modules
+# Keep environment variables out of version control
+.env
+
+/src/generated/prisma
+
+
+============================================================
+8. MODULES NESTJS DETECTES
+============================================================
+MODULE : authentification
+  - auth.controller.ts
+  - auth.service.spec.ts
+  - auth.service.ts
+  - authentification.module.ts
+  - authentification.module.ts.backup
+  - jwt.constants.ts
+  - jwt.integration.spec.ts
+  - dto\connexion.dto.ts
+  - dto\inscription.dto.ts
+  - guards\jwt-auth.guard.ts
+  - interfaces\jwt-payload.interface.ts
+  - strategies\jwt.strategy.spec.ts
+  - strategies\jwt.strategy.ts
+  - strategies\jwt.strategy.ts.backup
+  - strategies\jwt.strategy.ts.backup-select
+  - strategies\jwt.strategy.ts.backup-validation
+MODULE : coiffeurs
+MODULE : disponibilites
+MODULE : notifications
+MODULE : prestations
+MODULE : reservations
+MODULE : roles
+  - role.utils.ts
+  - roles.controller.ts
+  - roles.module.ts
+  - roles.service.ts
+  - decorators\roles.decorator.ts
+  - guards\roles.guard.spec.ts
+  - guards\roles.guard.ts
+  - guards\roles.guard.ts.backup
+  - guards\roles.guard.ts.backup-tests
+MODULE : salons
+MODULE : utilisateurs
+  - utilisateurs.controller.spec.ts
+  - utilisateurs.controller.ts
+  - utilisateurs.module.ts
+  - utilisateurs.service.spec.ts
+  - utilisateurs.service.ts
+  - dto\pagination-utilisateurs.dto.ts
+  - dto\__tests__\pagination-utilisateurs.dto.spec.ts
+
+============================================================
+9. FICHIERS DE TEST DETECTES
+============================================================
+src\app.controller.spec.ts
+src\common\filters\http-exception.filter.spec.ts
+src\common\interceptors\response.interceptor.spec.ts
+src\modules\authentification\auth.service.spec.ts
+src\modules\authentification\jwt.integration.spec.ts
+src\modules\authentification\strategies\jwt.strategy.spec.ts
+src\modules\roles\guards\roles.guard.spec.ts
+src\modules\utilisateurs\utilisateurs.controller.spec.ts
+src\modules\utilisateurs\utilisateurs.service.spec.ts
+src\modules\utilisateurs\dto\__tests__\pagination-utilisateurs.dto.spec.ts
+
+Nombre de fichiers de test : 10

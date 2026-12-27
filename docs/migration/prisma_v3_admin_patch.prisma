@@ -1,0 +1,105 @@
+// ============================================================================
+// PATCH PRISMA 7 — EXTENSION V3.0 ADMINISTRATEUR SYSTÈME (BarberBook)
+// À fusionner dans : barberbook_backend/prisma/schema.prisma
+// Puis exécuter :
+//   npx prisma format
+//   npx prisma validate
+//   npx prisma migrate dev --name v3_admin_verification_extension
+//   npx prisma generate
+// ============================================================================
+
+// 1) Remplacer l'enum StatutVerification existant :
+enum StatutVerification {
+  NON_SOUMIS
+  A_VERIFIER
+  CORRECTIONS_DEMANDEES
+  VALIDE
+  REFUSE
+}
+
+// 2) Remplacer l'enum CategorieDocumentSalon existant :
+//    Conserve les 5 catégories privées exclusives de vérification salon.
+//    Si PHOTO_SALON contient déjà des lignes en base, migrer d'abord les données
+//    vers PHOTO_FACADE ou PHOTOS_INTERIEUR avant de supprimer PHOTO_SALON.
+enum CategorieDocumentSalon {
+  IDENTITE_RESPONSABLE // CNI ou carte d'électeur
+  FACTURE_ELECTRICITE  // Facture d'électricité (EDG)
+  PHOTO_FACADE         // Photo de façade
+  PHOTO_ENSEIGNE       // Photo d'enseigne
+  PHOTOS_INTERIEUR     // 2 à 3 photos intérieures
+}
+
+// 3) Compléter l'enum TypeNotification existant :
+enum TypeNotification {
+  NOUVELLE_RESERVATION
+  RESERVATION_CONFIRMEE
+  RESERVATION_ANNULEE
+  RAPPEL_RENDEZ_VOUS
+  PAIEMENT_CONFIRME
+  PAIEMENT_ENREGISTRE_PAR_COIFFEUR
+  NOUVEL_AVIS
+  MODIFICATION_RESERVATION
+  INVITATION_COIFFEUR_RECUE
+  INVITATION_COIFFEUR_ACCEPTEE
+  INVITATION_COIFFEUR_REFUSEE
+  DEMANDE_RATTACHEMENT_RECUE
+  DEMANDE_RATTACHEMENT_ACCEPTEE
+  DEMANDE_RATTACHEMENT_REFUSEE
+  INFORMATION_GENERALE
+  // --- Ajouts Extension V3.0 Admin Système ---
+  DECLARATION_SALON
+  DECISION_DOSSIER_SALON
+  ALERTE_SECURITE
+  STATUT_COMPTE
+}
+
+// 4) Compléter le modèle DossierVerificationSalon existant :
+model DossierVerificationSalon {
+  id String @id @default(uuid()) @db.Uuid
+
+  salon_id String @unique @db.Uuid
+
+  statut_global               StatutVerification @default(NON_SOUMIS)
+  statut_identite_responsable StatutVerification @default(NON_SOUMIS)
+  statut_autorite_responsable StatutVerification @default(NON_SOUMIS)
+  statut_existence_salon      StatutVerification @default(NON_SOUMIS)
+  statut_localisation_salon   StatutVerification @default(NON_SOUMIS)
+
+  // Motif obligatoire lors d'une demande de corrections ou d'un rejet admin
+  motif_decision             String?   @db.Text
+  decide_par_id              String?   @db.Uuid
+  est_complet_techniquement    Boolean   @default(false)
+  date_soumission            DateTime?
+  date_derniere_verification DateTime?
+  date_decision              DateTime?
+  date_creation              DateTime  @default(now())
+  date_modification          DateTime  @updatedAt
+
+  salon     Salon                       @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+  documents DocumentJustificatifSalon[]
+
+  @@index([statut_global])
+  @@map("dossiers_verification_salons")
+}
+
+// 5) Nouveau modèle recommandé pour la persistance des paramètres plateforme :
+model ParametrePlateforme {
+  id                              String   @id @default(uuid()) @db.Uuid
+  cle                             String   @unique @db.VarChar(100) @default("GLOBAL")
+  validation_humaine_obligatoire  Boolean  @default(true)
+  otp_obligatoire                 Boolean  @default(true)
+  acces_prive_documents           Boolean  @default(true)
+  notifications_alertes_admin     Boolean  @default(true)
+  delai_examen_heures             Int      @default(48)
+  max_photos_interieur            Int      @default(3)
+  maintenance_mode                Boolean  @default(false)
+  message_alerte_plateforme       String?  @db.Text
+  date_modification               DateTime @updatedAt
+
+  @@map("parametres_plateforme")
+}
+
+// Rappel sécurité (prisma/seed.ts) :
+// - Le rôle ADMIN_SYSTEME doit être créé avec est_systeme = true.
+// - Le compte administrateur système est provisionné par seed/CLI uniquement
+//   via variables d'environnement (.env), jamais via un endpoint public d'inscription.

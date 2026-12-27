@@ -1,0 +1,971 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/network/api_exceptions.dart';
+import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/decorations/barber_page_hero.dart';
+import '../../../../core/widgets/feedback/app_snackbar.dart';
+import '../../../../core/widgets/navigation/barber_app_shell.dart';
+import '../../../authentification/data/models/utilisateur_model.dart';
+import '../../../authentification/data/repositories/auth_repository.dart';
+import '../../../otp/data/repositories/otp_repository.dart';
+import '../../../otp/presentation/widgets/otp_verification_dialog.dart';
+import '../../data/models/reservation_model.dart';
+import '../../data/repositories/reservations_repository.dart';
+
+class ConfirmationPage extends StatefulWidget {
+  final ConfirmationArgs? args;
+
+  const ConfirmationPage({super.key, this.args});
+
+  @override
+  State<ConfirmationPage> createState() => _ConfirmationPageState();
+}
+
+class _ConfirmationPageState extends State<ConfirmationPage> {
+  static const Color _navy = Color(0xFF081A33);
+  static const Color _gold = Color(0xFFF4C852);
+  static const Color _goldDark = Color(0xFFD9951B);
+
+  final AuthRepository _authRepository = AuthRepository();
+  final OtpRepository _otpRepository = OtpRepository();
+  final ReservationsRepository _reservationsRepository =
+      ReservationsRepository();
+  final TextEditingController _commentController = TextEditingController();
+
+  UtilisateurModel? _utilisateur;
+  bool _loadingStatut = true;
+  bool _submitting = false;
+  bool _cancelling = false;
+  bool _telephoneVerifie = false;
+  String _telephone = '';
+  ReservationModel? _reservationCreee;
+
+  bool get _isAdmin =>
+      _utilisateur?.hasRole('ADMINISTRATEUR_SYSTEME') ?? false;
+  bool get _isOwner =>
+      !_isAdmin && (_utilisateur?.hasRole('PROPRIETAIRE_SALON') ?? false);
+  bool get _isBarber =>
+      !_isAdmin && !_isOwner && (_utilisateur?.hasRole('COIFFEUR') ?? false);
+  bool get _isProOrAdmin => _isAdmin || _isOwner || _isBarber;
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerStatutOtp();
+  }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chargerStatutOtp() async {
+    if (widget.args == null) {
+      setState(() => _loadingStatut = false);
+      return;
+    }
+    try {
+      final profil = await _authRepository.recupererProfil();
+      final statut = await _otpRepository.obtenirStatut();
+      if (!mounted) return;
+      setState(() {
+        _utilisateur = profil;
+        _telephone = statut.telephone;
+        _telephoneVerifie = statut.telephoneVerifie;
+        _loadingStatut = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingStatut = false);
+      if (e is ApiException && e.statusCode == 401) {
+        AppSnackBar.show(
+          context: context,
+          message: 'Veuillez vous connecter pour confirmer la réservation.',
+          type: SnackBarType.warning,
+        );
+        context.go('/connexion');
+      }
+    }
+  }
+
+  Future<void> _confirmer() async {
+    final args = widget.args;
+    if (args == null || _submitting) return;
+
+    if (_isProOrAdmin) {
+      AppSnackBar.show(
+        context: context,
+        message:
+            'Réservation bloquée en profil professionnel. Utilisez un compte Client.',
+        type: SnackBarType.warning,
+      );
+      return;
+    }
+
+    if (!_telephoneVerifie) {
+      final ok = await showOtpVerificationDialog(
+        context: context,
+        telephone: _telephone.isNotEmpty ? _telephone : 'Votre téléphone',
+        motif: 'RESERVATION',
+        contextLabel:
+            '${args.prestationNom} · ${args.coiffeurNom} · ${args.dateIso} à ${args.heureDebut}',
+      );
+      if (!mounted || !ok) return;
+      setState(() => _telephoneVerifie = true);
+    }
+
+    setState(() => _submitting = true);
+    try {
+      final created = await _reservationsRepository.creerReservation(
+        coiffeurId: args.coiffeurId,
+        prestationId: args.prestationId,
+        dateReservation: args.dateIso,
+        heureDebut: args.heureDebut,
+        commentaire: _commentController.text,
+      );
+      if (!mounted) return;
+      setState(() {
+        _reservationCreee = created;
+        _submitting = false;
+      });
+      AppSnackBar.show(
+        context: context,
+        message: 'Réservation confirmée avec succès !',
+        type: SnackBarType.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      AppSnackBar.show(
+        context: context,
+        message: e is ApiException
+            ? e.message
+            : 'Impossible de confirmer la réservation.',
+        type: SnackBarType.error,
+      );
+    }
+  }
+
+  Future<void> _annuler() async {
+    final res = _reservationCreee;
+    if (res == null || _cancelling) return;
+
+    setState(() => _cancelling = true);
+    try {
+      final updated = await _reservationsRepository.annulerReservation(res.id);
+      if (!mounted) return;
+      setState(() {
+        _reservationCreee = updated;
+        _cancelling = false;
+      });
+      AppSnackBar.show(
+        context: context,
+        message: 'Réservation annulée. Le créneau a été libéré.',
+        type: SnackBarType.info,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _cancelling = false);
+      AppSnackBar.show(
+        context: context,
+        message: e is ApiException
+            ? e.message
+            : 'Impossible d’annuler la réservation.',
+        type: SnackBarType.error,
+      );
+    }
+  }
+
+  String _formatDateFr(String iso) {
+    final parts = iso.split('-');
+    if (parts.length != 3) return iso;
+    return '${parts[2]}/${parts[1]}/${parts[0]}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final created = _reservationCreee;
+    final isCancelled = created?.statut == 'ANNULEE';
+    final isConfirmed = created != null && !isCancelled;
+
+    final heroTitle = isConfirmed
+        ? 'Réservation confirmée'
+        : isCancelled
+            ? 'Réservation annulée'
+            : 'Confirmation';
+    final heroSubtitle = isConfirmed
+        ? 'Votre rendez-vous est enregistré et garanti.'
+        : isCancelled
+            ? 'Ce créneau a été libéré.'
+            : 'Vérifiez votre récapitulatif avant validation.';
+
+    return BarberAppShell(
+      utilisateur: _utilisateur,
+      activeRoute: '/confirmation',
+      bottomNavIndex: 2,
+      showBackButton: !isConfirmed,
+      onBack: () =>
+          context.canPop() ? context.pop() : context.go('/date-heure'),
+      bodyBackgroundColor: Colors.white,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final isDesktop = Responsive.isDesktop(width);
+          final maxContent = isDesktop ? 560.0 : 440.0;
+
+          return SingleChildScrollView(
+            child: Column(
+              children: [
+                BarberPageHero(
+                  imageAsset: 'assets/images/horaires_hero_bg.jpg',
+                  title: heroTitle,
+                  subtitle: heroSubtitle,
+                  height: 158,
+                ),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxContent),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                      child: _loadingStatut
+                          ? const Padding(
+                              padding: EdgeInsets.all(48),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: _goldDark,
+                                ),
+                              ),
+                            )
+                          : _buildContent(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildStepper({
+    required bool isConfirmed,
+    required bool isCancelled,
+  }) {
+    final steps = [
+      (1, 'Prestation', () => context.go('/prestations')),
+      (2, 'Coiffeur', () => context.go('/coiffeurs')),
+      (3, 'Date & Heure', () => context.go('/date-heure')),
+      (4, isCancelled ? 'Annulé' : 'Confirmé', null),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Positioned(
+            top: 19,
+            left: 36,
+            right: 36,
+            child: Container(
+              height: 3.5,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                gradient: isCancelled
+                    ? const LinearGradient(
+                        colors: [Color(0xFFF2B834), Color(0xFFEF4444)],
+                      )
+                    : const LinearGradient(
+                        colors: [
+                          Color(0xFFE4B44B),
+                          Color(0xFFF4C852),
+                          Color(0xFFFFE896),
+                        ],
+                      ),
+                boxShadow: isConfirmed
+                    ? [
+                        BoxShadow(
+                          color: _gold.withValues(alpha: 0.65),
+                          blurRadius: 10,
+                        ),
+                      ]
+                    : null,
+              ),
+            ),
+          ),
+          Row(
+            children: steps.map((step) {
+              final (num, label, onTap) = step;
+              final isFinal = num == 4;
+              final clickable = !isFinal && !isConfirmed && !isCancelled;
+
+              return Expanded(
+                child: InkWell(
+                  onTap: clickable ? onTap : null,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Column(
+                    children: [
+                      if (isFinal && isConfirmed)
+                        // 4e cercle final doré lumineux parfaitement visible
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFFFF6CC),
+                              width: 2.2,
+                            ),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFFFFF1AD),
+                                Color(0xFFF7C63E),
+                                Color(0xFFD4931E),
+                              ],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _gold.withValues(alpha: 0.72),
+                                blurRadius: 16,
+                                spreadRadius: 1,
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.check_rounded,
+                            size: 22,
+                            color: _navy,
+                          ),
+                        )
+                      else if (isFinal && isCancelled)
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFFFEF2F2),
+                            border: Border.all(
+                              color: const Color(0xFFEF4444),
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFEF4444)
+                                    .withValues(alpha: 0.25),
+                                blurRadius: 12,
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            size: 20,
+                            color: Color(0xFFDC2626),
+                          ),
+                        )
+                      else if (isFinal)
+                        Container(
+                          width: 40,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFFFF3BE),
+                              width: 2,
+                            ),
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFFFFE896),
+                                Color(0xFFF2BE42),
+                                Color(0xFFCF8E1D),
+                              ],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _gold.withValues(alpha: 0.55),
+                                blurRadius: 12,
+                              ),
+                            ],
+                          ),
+                          child: const Text(
+                            '4',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: _navy,
+                            ),
+                          ),
+                        )
+                      else
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _navy,
+                            border: Border.all(
+                              color: const Color(0xFFF2B834),
+                              width: 2,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.check_rounded,
+                            size: 18,
+                            color: _gold,
+                          ),
+                        ),
+                      const SizedBox(height: 5),
+                      Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 10.5,
+                          fontWeight:
+                              isFinal ? FontWeight.w800 : FontWeight.w700,
+                          color: isFinal && isCancelled
+                              ? const Color(0xFFDC2626)
+                              : isFinal && isConfirmed
+                                  ? const Color(0xFF9A6609)
+                                  : _navy,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    final args = widget.args;
+    if (args == null) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEEF4FC),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFDCE6F5)),
+        ),
+        child: Column(
+          children: [
+            const Text(
+              'Aucun créneau sélectionné.',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: _navy,
+              ),
+            ),
+            const SizedBox(height: 14),
+            _goldCta(
+              label: 'Choisir une date et un créneau',
+              icon: Icons.calendar_month_rounded,
+              onTap: () => context.go('/date-heure'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final created = _reservationCreee;
+    final isCancelled = created?.statut == 'ANNULEE';
+    final isConfirmed = created != null && !isCancelled;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildStepper(isConfirmed: isConfirmed, isCancelled: isCancelled),
+
+        if (isConfirmed) ...[
+          // Cercle de validation vert avec accents dorés fidèle au React
+          SizedBox(
+            height: 106,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned(
+                  top: 8,
+                  left: 92,
+                  child: Transform.rotate(
+                    angle: 0.7,
+                    child: Container(
+                      width: 10,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF4BE38),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 18,
+                  right: 88,
+                  child: Transform.rotate(
+                    angle: -0.3,
+                    child: Container(
+                      width: 10,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFE484),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 14,
+                  left: 78,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF4BE38),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 22,
+                  right: 76,
+                  child: Transform.rotate(
+                    angle: 0.25,
+                    child: Container(
+                      width: 10,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: _goldDark,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF22C55E),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF22C55E).withValues(alpha: 0.35),
+                        blurRadius: 24,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    size: 46,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Text(
+            'Réservation confirmée !',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              color: _navy,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Votre rendez-vous a été enregistré avec succès.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              color: Color(0xFF475569),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+
+        if (isCancelled) ...[
+          Center(
+            child: Container(
+              width: 80,
+              height: 80,
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFFFEF2F2),
+                border: Border.all(color: const Color(0xFFFECACA)),
+              ),
+              child: const Icon(
+                Icons.cancel_outlined,
+                size: 42,
+                color: Color(0xFFDC2626),
+              ),
+            ),
+          ),
+          const Text(
+            'Rendez-vous annulé',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: _navy,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Le créneau de ${args.heureDebut} avec ${args.coiffeurNom} a été libéré immédiatement.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              color: Color(0xFF475569),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+
+        if (!isConfirmed && !isCancelled && _isProOrAdmin)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFFDE68A)),
+            ),
+            child: const Text(
+              'Réservation bloquée en profil professionnel. Déconnectez-vous puis reconnectez-vous avec un compte Client.',
+              style: TextStyle(
+                fontSize: 12,
+                color: Color(0xFF92400E),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+
+        // Carte récapitulative bleu clair fidèle au React
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEEF4FC),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFDCE6F5)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _summaryLine(
+                Icons.calendar_month_rounded,
+                '${_formatDateFr(created?.dateReservation ?? args.dateIso)} • ${created?.heureDebut ?? args.heureDebut} – ${created?.heureFin ?? args.heureFin}',
+                bold: true,
+              ),
+              _summaryLine(
+                Icons.location_on_outlined,
+                created?.salonNom ?? 'Salon BarberBook · Kaloum',
+                bold: true,
+              ),
+              _summaryLine(
+                Icons.content_cut_rounded,
+                '${created?.prestationNom ?? args.prestationNom} • ${args.dureeMinutes} min',
+              ),
+              _summaryLine(
+                Icons.person_outline_rounded,
+                created?.coiffeurNom ?? args.coiffeurNom,
+              ),
+              _summaryLine(
+                Icons.verified_user_outlined,
+                _telephoneVerifie
+                    ? 'Téléphone vérifié par OTP'
+                    : 'Téléphone à vérifier (OTP)',
+                valueColor: _telephoneVerifie
+                    ? const Color(0xFF047857)
+                    : const Color(0xFFB45309),
+              ),
+              if (created != null) ...[
+                const SizedBox(height: 10),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFFF5D680)),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFFFE996), Color(0xFFF4C041)],
+                      ),
+                    ),
+                    child: Text(
+                      created.priceFormatted,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: _navy,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        if (created == null) ...[
+          const SizedBox(height: 12),
+          TextField(
+            controller: _commentController,
+            maxLines: 2,
+            maxLength: 300,
+            decoration: InputDecoration(
+              labelText: 'Note pour le coiffeur (facultatif)',
+              hintText: 'Ex. : dégradé bas, contour naturel...',
+              filled: true,
+              fillColor: const Color(0xFFF8FAFC),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF4F7FC),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFDCE6F5)),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: Color(0xFF1D4ED8),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Paiement sur place uniquement. Annulation gratuite jusqu’à 30 min avant. Tolérance retard : 30 min.',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11.5,
+                      color: Color(0xFF1E3A5F),
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 16),
+
+        if (created == null) ...[
+          Opacity(
+            opacity: _isProOrAdmin ? 0.55 : 1,
+            child: _goldCta(
+              label: _submitting
+                  ? 'Confirmation...'
+                  : 'Confirmer la réservation',
+              icon: Icons.check_circle_outline_rounded,
+              onTap: (_submitting || _isProOrAdmin) ? null : _confirmer,
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _navy,
+              side: const BorderSide(color: Color(0xFF94A3B8)),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go('/date-heure'),
+            icon: const Icon(Icons.arrow_back_rounded, size: 18),
+            label: const Text(
+              'Modifier le créneau',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ] else if (isConfirmed) ...[
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _navy,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+            onPressed: () => context.go('/mes-reservations'),
+            icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+            label: const Text(
+              'Voir mes rendez-vous',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _navy,
+              side: const BorderSide(color: Color(0xFF94A3B8)),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+            onPressed: () => context.go('/espace-client'),
+            child: const Text(
+              'Retour à l’espace client',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: _cancelling ? null : _annuler,
+            child: Text(
+              _cancelling
+                  ? 'Annulation...'
+                  : 'Annuler ce rendez-vous (jusqu’à 30 min avant)',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFFB91C1C),
+              ),
+            ),
+          ),
+        ] else ...[
+          _goldCta(
+            label: 'Choisir un autre créneau',
+            icon: Icons.calendar_month_rounded,
+            onTap: () => context.go('/date-heure'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _navy,
+              side: const BorderSide(color: Color(0xFF94A3B8)),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+            onPressed: () => context.go('/espace-client'),
+            child: const Text(
+              'Retour à l’espace client',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _summaryLine(
+    IconData icon,
+    String text, {
+    bool bold = false,
+    Color? valueColor,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: _goldDark),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                color: valueColor ??
+                    (bold ? _navy : const Color(0xFF334155)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _goldCta({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onTap,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0xFFFFF2BE)),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFE484), Color(0xFFF4BE38), Color(0xFFD9951B)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _gold.withValues(alpha: 0.32),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: _navy),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: _navy,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

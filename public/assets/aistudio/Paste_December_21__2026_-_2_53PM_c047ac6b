@@ -1,0 +1,1564 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/network/api_exceptions.dart';
+import '../../../../core/storage/token_storage.dart';
+import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/decorations/barber_gold_waves.dart';
+import '../../../../core/widgets/feedback/app_snackbar.dart';
+import '../../data/models/horaire_model.dart';
+import '../../data/repositories/disponibilites_repository.dart';
+
+class _NoScrollbarBehavior extends ScrollBehavior {
+  const _NoScrollbarBehavior();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
+class _RadiantGoldRibbonPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final ribbonPath = Path()
+      ..moveTo(0, h * 0.61)
+      ..cubicTo(w * 0.19, h * 0.07, w * 0.41, h * 0.82, w * 0.66, h * 0.57)
+      ..cubicTo(w * 0.80, h * 0.43, w * 0.92, h * 0.18, w, h * 0.04)
+      ..lineTo(w, h * 0.16)
+      ..cubicTo(w * 0.91, h * 0.32, w * 0.80, h * 0.55, w * 0.66, h * 0.68)
+      ..cubicTo(w * 0.40, h * 0.93, w * 0.18, h * 0.25, 0, h * 0.68)
+      ..close();
+
+    final glowPaint = Paint()
+      ..color = const Color(0xFFF4C852).withValues(alpha: 0.55)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
+    canvas.drawPath(ribbonPath, glowPaint);
+
+    final mainPaint = Paint()
+      ..shader = const LinearGradient(
+        colors: [
+          Color(0x669C6B14),
+          Color(0xFFE4AE3A),
+          Color(0xFFFFF0A8),
+          Color(0xFFF2B939),
+          Color(0xFFFFF4C2),
+          Color(0xFFC88718),
+        ],
+        stops: [0.0, 0.16, 0.38, 0.62, 0.86, 1.0],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    canvas.drawPath(ribbonPath, mainPaint);
+
+    final filamentPath = Path()
+      ..moveTo(w * 0.02, h * 0.61)
+      ..cubicTo(w * 0.20, h * 0.14, w * 0.41, h * 0.86, w * 0.66, h * 0.61)
+      ..cubicTo(w * 0.80, h * 0.46, w * 0.92, h * 0.21, w, h * 0.07);
+    canvas.drawPath(
+      filamentPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = const Color(0xFFFFF7CE).withValues(alpha: 0.92),
+    );
+
+    final sparkCenter = Offset(w * 0.34, h * 0.48);
+    canvas.drawCircle(
+      sparkCenter,
+      14,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [
+            Color(0xFFFFFFFF),
+            Color(0xEEFFF0A8),
+            Color(0x55F2B939),
+            Color(0x00F2B939),
+          ],
+          stops: [0.0, 0.28, 0.65, 1.0],
+        ).createShader(Rect.fromCircle(center: sparkCenter, radius: 14)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class HorairesPage extends StatefulWidget {
+  const HorairesPage({super.key});
+
+  @override
+  State<HorairesPage> createState() => _HorairesPageState();
+}
+
+class _HorairesPageState extends State<HorairesPage> {
+  static const Color _bgDark = Color(0xFF040E1E);
+  static const Color _navy = Color(0xFF0B1B34);
+  static const Color _gold = Color(0xFFF4C852);
+  static const List<int> _ordreJours = [1, 2, 3, 4, 5, 6, 0];
+
+  static const List<String> _timeOptions = [
+    '07:00', '07:30', '08:00', '08:30', '09:00', '09:30',
+    '10:00', '10:30', '11:00', '11:30', '12:00', '12:30',
+    '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
+    '16:00', '16:30', '17:00', '17:30', '18:00', '18:30',
+    '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00',
+  ];
+
+  final DisponibilitesRepository _repository = DisponibilitesRepository();
+  final TokenStorage _tokenStorage = TokenStorage();
+
+  bool _loadingInit = true;
+  bool _loadingDetails = false;
+  bool _saving = false;
+  bool _hasUnsavedChanges = false;
+  bool _estConnecte = false;
+  int _activeTab = 0; // 0 = Horaires, 1 = Fermetures
+
+  List<CoiffeurResumeModel> _coiffeurs = [];
+  String? _selectedCoiffeurId;
+  List<HoraireJourModel> _semaine = [];
+  List<IndisponibiliteModel> _fermetures = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _initialiser();
+  }
+
+  String _jourLabel(int jour) {
+    switch (jour) {
+      case 1:
+        return 'Lundi';
+      case 2:
+        return 'Mardi';
+      case 3:
+        return 'Mercredi';
+      case 4:
+        return 'Jeudi';
+      case 5:
+        return 'Vendredi';
+      case 6:
+        return 'Samedi';
+      default:
+        return 'Dimanche';
+    }
+  }
+
+  int _toMinutes(String hhmm) {
+    final parts = hhmm.split(':');
+    if (parts.length != 2) return 0;
+    return (int.tryParse(parts[0]) ?? 0) * 60 + (int.tryParse(parts[1]) ?? 0);
+  }
+
+  String _toIsoDate(DateTime d) {
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '$y-$m-$day';
+  }
+
+  String _formatDateFr(String iso) {
+    final parts = iso.split('-');
+    if (parts.length != 3) return iso;
+    return '${parts[2]}/${parts[1]}/${parts[0]}';
+  }
+
+  String _normalizeOption(String value) {
+    if (_timeOptions.contains(value)) return value;
+    return '09:00';
+  }
+
+  List<HoraireJourModel> _completerSemaine(List<HoraireJourModel> rows) {
+    final byDay = {for (final r in rows) r.jourSemaine: r};
+    return _ordreJours.map((j) {
+      return byDay[j] ??
+          HoraireJourModel(
+            jourSemaine: j,
+            heureDebut: j == 0 ? '10:00' : '09:00',
+            heureFin: j == 0 ? '16:00' : '19:00',
+            estActif: false,
+          );
+    }).toList();
+  }
+
+  CoiffeurResumeModel? get _selectedCoiffeur {
+    for (final c in _coiffeurs) {
+      if (c.id == _selectedCoiffeurId) return c;
+    }
+    return null;
+  }
+
+  Future<void> _initialiser() async {
+    try {
+      final hasToken = await _tokenStorage.hasToken();
+      final coiffeurs = await _repository.getCoiffeurs();
+      if (!mounted) return;
+
+      setState(() {
+        _estConnecte = hasToken;
+        _coiffeurs = coiffeurs;
+        _selectedCoiffeurId = coiffeurs.isNotEmpty ? coiffeurs.first.id : null;
+        _loadingInit = false;
+      });
+
+      if (_selectedCoiffeurId != null) {
+        await _chargerCoiffeurDetails(_selectedCoiffeurId!);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingInit = false);
+      AppSnackBar.show(
+        context: context,
+        message: e is ApiException
+            ? e.message
+            : 'Impossible de charger les coiffeurs.',
+        type: SnackBarType.error,
+      );
+    }
+  }
+
+  Future<void> _chargerCoiffeurDetails(String coiffeurId) async {
+    setState(() {
+      _loadingDetails = true;
+      _hasUnsavedChanges = false;
+    });
+    try {
+      final results = await Future.wait([
+        _repository.getHoraires(coiffeurId),
+        _repository.getIndisponibilites(coiffeurId),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _semaine = _completerSemaine(results[0] as List<HoraireJourModel>);
+        _fermetures = results[1] as List<IndisponibiliteModel>;
+        _loadingDetails = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingDetails = false);
+      AppSnackBar.show(
+        context: context,
+        message: e is ApiException
+            ? e.message
+            : 'Impossible de charger le planning.',
+        type: SnackBarType.error,
+      );
+    }
+  }
+
+  void _modifierJour(
+    int jourSemaine, {
+    bool? estActif,
+    String? heureDebut,
+    String? heureFin,
+  }) {
+    final idx = _semaine.indexWhere((d) => d.jourSemaine == jourSemaine);
+    if (idx == -1) return;
+    final current = _semaine[idx];
+    final nextActif = estActif ?? current.estActif;
+    final nextDebut = heureDebut ?? current.heureDebut;
+    final nextFin = heureFin ?? current.heureFin;
+
+    if (nextActif && _toMinutes(nextFin) <= _toMinutes(nextDebut)) {
+      AppSnackBar.show(
+        context: context,
+        message: 'L’heure de fin doit être après l’heure de début.',
+        type: SnackBarType.warning,
+      );
+      return;
+    }
+
+    setState(() {
+      final copy = [..._semaine];
+      copy[idx] = current.copyWith(
+        estActif: nextActif,
+        heureDebut: nextDebut,
+        heureFin: nextFin,
+      );
+      _semaine = copy;
+      _hasUnsavedChanges = true;
+    });
+  }
+
+  Future<void> _enregistrerPlanning() async {
+    final cId = _selectedCoiffeurId;
+    if (cId == null || _saving) return;
+
+    setState(() => _saving = true);
+    try {
+      final saved = await _repository.updateHoraires(cId, _semaine);
+      if (!mounted) return;
+      setState(() {
+        _semaine = _completerSemaine(saved);
+        _hasUnsavedChanges = false;
+        _saving = false;
+      });
+      AppSnackBar.show(
+        context: context,
+        message: 'Planning enregistré avec succès.',
+        type: SnackBarType.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      AppSnackBar.show(
+        context: context,
+        message: e is ApiException
+            ? e.message
+            : 'Connexion coiffeur ou responsable requise.',
+        type: SnackBarType.error,
+      );
+    }
+  }
+
+  Future<void> _ouvrirAjoutFermeture() async {
+    final cId = _selectedCoiffeurId;
+    if (cId == null) return;
+
+    DateTime dateDebut = DateTime.now().add(const Duration(days: 2));
+    DateTime dateFin = dateDebut;
+    bool salonEntier = false;
+    final motifController = TextEditingController();
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return Dialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Ajouter une fermeture',
+                              style: TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: _navy,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.of(dialogCtx).pop(),
+                            icon: const Icon(Icons.close_rounded, color: _navy),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () async {
+                                final picked = await showDatePicker(
+                                  context: dialogCtx,
+                                  initialDate: dateDebut,
+                                  firstDate: DateTime.now(),
+                                  lastDate: DateTime.now()
+                                      .add(const Duration(days: 365)),
+                                );
+                                if (picked != null) {
+                                  setDialogState(() {
+                                    dateDebut = picked;
+                                    if (dateFin.isBefore(dateDebut)) {
+                                      dateFin = dateDebut;
+                                    }
+                                  });
+                                }
+                              },
+                              child: Text(
+                                'Du ${_formatDateFr(_toIsoDate(dateDebut))}',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () async {
+                                final picked = await showDatePicker(
+                                  context: dialogCtx,
+                                  initialDate: dateFin,
+                                  firstDate: dateDebut,
+                                  lastDate: DateTime.now()
+                                      .add(const Duration(days: 365)),
+                                );
+                                if (picked != null) {
+                                  setDialogState(() => dateFin = picked);
+                                }
+                              },
+                              child: Text(
+                                'Au ${_formatDateFr(_toIsoDate(dateFin))}',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: motifController,
+                        decoration: InputDecoration(
+                          labelText: 'Motif (optionnel)',
+                          hintText: 'Ex: Jour férié, congé, formation...',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: salonEntier,
+                        activeColor: _navy,
+                        title: const Text(
+                          'Appliquer à tout le salon (Responsable)',
+                          style: TextStyle(fontSize: 12.5, color: _navy),
+                        ),
+                        onChanged: (v) =>
+                            setDialogState(() => salonEntier = v ?? false),
+                      ),
+                      const SizedBox(height: 12),
+                      _goldButton(
+                        label: 'Enregistrer la fermeture',
+                        onPressed: () async {
+                          final motif = motifController.text;
+                          Navigator.of(dialogCtx).pop();
+                          try {
+                            await _repository.createIndisponibilite(
+                              coiffeurId: cId,
+                              dateDebut: _toIsoDate(dateDebut),
+                              dateFin: _toIsoDate(dateFin),
+                              motif: motif,
+                              appliquerAToutLeSalon: salonEntier,
+                            );
+                            if (!mounted) return;
+                            await _chargerCoiffeurDetails(cId);
+                            if (!mounted) return;
+                            AppSnackBar.show(
+                              context: context,
+                              message: 'Fermeture ajoutée avec succès.',
+                              type: SnackBarType.success,
+                            );
+                          } catch (e) {
+                            if (!mounted) return;
+                            AppSnackBar.show(
+                              context: context,
+                              message: e is ApiException
+                                  ? e.message
+                                  : 'Impossible d’ajouter la fermeture.',
+                              type: SnackBarType.error,
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    motifController.dispose();
+  }
+
+  Future<void> _supprimerFermeture(String id) async {
+    final cId = _selectedCoiffeurId;
+    if (cId == null) return;
+    try {
+      await _repository.deleteIndisponibilite(id);
+      if (!mounted) return;
+      await _chargerCoiffeurDetails(cId);
+      if (!mounted) return;
+      AppSnackBar.show(
+        context: context,
+        message: 'Fermeture supprimée.',
+        type: SnackBarType.info,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackBar.show(
+        context: context,
+        message: e is ApiException
+            ? e.message
+            : 'Impossible de supprimer cette fermeture.',
+        type: SnackBarType.error,
+      );
+    }
+  }
+
+  void _allerAccueil() => context.go(_estConnecte ? '/espace-client' : '/');
+  void _allerCompte() => context.go(_estConnecte ? '/profil' : '/connexion');
+
+  void _retour() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/coiffeurs');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = constraints.maxHeight;
+        if (width < 220 || height < 200) return const SizedBox.shrink();
+
+        final bool isDesktop = Responsive.isDesktop(width) && width >= height;
+        final bool isTablet = Responsive.isTablet(width) && !isDesktop;
+        final double maxContent = isDesktop ? 920 : (isTablet ? 680 : width);
+        final double hPad = isDesktop ? 32 : (isTablet ? 24 : 16);
+
+        return Scaffold(
+          backgroundColor: _bgDark,
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF040E1E), Color(0xFF071934), Color(0xFF040F22)],
+                stops: [0.0, 0.42, 1.0],
+              ),
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ScrollConfiguration(
+                    behavior: const _NoScrollbarBehavior(),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          _buildHeader(isDesktop, isTablet, hPad),
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: maxContent),
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 24),
+                                child: _loadingInit
+                                    ? const Padding(
+                                        padding: EdgeInsets.all(48),
+                                        child: CircularProgressIndicator(
+                                          color: _gold,
+                                        ),
+                                      )
+                                    : _buildContent(isDesktop),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (!isDesktop) _buildBottomBar(),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader(bool isDesktop, bool isTablet, double hPad) {
+    final maxNav = isDesktop ? 1160.0 : (isTablet ? 720.0 : double.infinity);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Opacity(
+            opacity: 0.50,
+            child: Image.asset(
+              'assets/images/horaires_hero_bg.jpg',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+              errorBuilder: (_, _, _) => Container(color: _bgDark),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF030A16).withValues(alpha: 0.88),
+                  const Color(0xFF051023).withValues(alpha: 0.68),
+                  const Color(0xFF040F22),
+                ],
+                stops: const [0.0, 0.54, 1.0],
+              ),
+            ),
+          ),
+        ),
+        Column(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxNav),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 10),
+                    child: Row(
+                      children: [
+                        InkWell(
+                          onTap: _retour,
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: const Color(0xFF09182F)
+                                  .withValues(alpha: 0.85),
+                              border: Border.all(
+                                color: const Color(0xFFD7AE68)
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.chevron_left_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: isDesktop
+                                ? MainAxisAlignment.start
+                                : MainAxisAlignment.center,
+                            children: [
+                              if (isDesktop) const SizedBox(width: 12),
+                              Image.asset(
+                                'assets/logos/barberbook_logo.png',
+                                width: 34,
+                                height: 34,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.content_cut_rounded,
+                                  color: _gold,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  RichText(
+                                    text: const TextSpan(
+                                      style: TextStyle(
+                                        fontFamily: 'Poppins',
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                      children: [
+                                        TextSpan(
+                                          text: 'Barber',
+                                          style: TextStyle(color: Colors.white),
+                                        ),
+                                        TextSpan(
+                                          text: 'Book',
+                                          style: TextStyle(color: _gold),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Text(
+                                    'Réservez. Stylisez. Recommencez.',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      color: Color(0xFFE6ECF5),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (isDesktop)
+                          _buildDesktopNav()
+                        else
+                          const SizedBox(width: 36),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              height: 36,
+              child: CustomPaint(painter: _RadiantGoldRibbonPainter()),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDesktopNav() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFF061326).withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: const Color(0xFFD7AE68).withValues(alpha: 0.30),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _desktopNavBtn('Accueil', onTap: _allerAccueil),
+          _desktopNavBtn('Prestations',
+              onTap: () => context.push('/prestations')),
+          _desktopNavBtn('Coiffeurs', onTap: () => context.push('/coiffeurs')),
+          _desktopNavBtn('Horaires', active: true),
+          _desktopNavBtn('Réserver', onTap: () => context.push('/date-heure')),
+          _desktopNavBtn('Compte', onTap: _allerCompte),
+        ],
+      ),
+    );
+  }
+
+  Widget _desktopNavBtn(
+    String label, {
+    bool active = false,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: active
+              ? const LinearGradient(
+                  colors: [Color(0xFFFCE492), Color(0xFFF2BE42), Color(0xFFC98B1E)],
+                )
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            color: active ? _navy : Colors.white.withValues(alpha: 0.82),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(bool isDesktop) {
+    final joursOuverts = _semaine.where((d) => d.estActif).length;
+    final totalMin = _semaine.where((d) => d.estActif).fold<int>(
+          0,
+          (sum, d) =>
+              sum +
+              (_toMinutes(d.heureFin) - _toMinutes(d.heureDebut)).clamp(0, 1440),
+        );
+    final totalHeures =
+        (totalMin / 60).toStringAsFixed(totalMin % 60 == 0 ? 0 : 1);
+    final coiffeur = _selectedCoiffeur;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Banner résumé
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: const Color(0xFFD7AE68).withValues(alpha: 0.45),
+            ),
+            gradient: LinearGradient(
+              colors: [
+                const Color(0xFF102648).withValues(alpha: 0.92),
+                const Color(0xFF07152A).withValues(alpha: 0.94),
+              ],
+            ),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: _gold.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _gold.withValues(alpha: 0.42)),
+                    ),
+                    child: const Icon(Icons.schedule_rounded,
+                        color: _gold, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Gestion des horaires',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            color: _gold,
+                          ),
+                        ),
+                        Text(
+                          coiffeur == null
+                              ? 'Salon BarberBook'
+                              : '${coiffeur.nomComplet} · ${coiffeur.roleLibelle}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFFDCE5F2),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Divider(color: Colors.white.withValues(alpha: 0.10), height: 1),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _kpi('Ouverture', '$joursOuverts j/7'),
+                  _kpi('Volume', '$totalHeures h/sem'),
+                  _kpi('Fermetures', '${_fermetures.length}', isGold: true),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Pilules coiffeurs
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: _coiffeurs.map((c) {
+              final active = c.id == _selectedCoiffeurId;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () {
+                    if (c.id == _selectedCoiffeurId) return;
+                    setState(() => _selectedCoiffeurId = c.id);
+                    _chargerCoiffeurDetails(c.id);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      color: active
+                          ? null
+                          : const Color(0xFF091A34).withValues(alpha: 0.90),
+                      border: Border.all(
+                        color: active
+                            ? const Color(0xFFFFF1BD)
+                            : const Color(0xFFD7AE68).withValues(alpha: 0.30),
+                      ),
+                      gradient: active
+                          ? const LinearGradient(
+                              colors: [
+                                Color(0xFFFCE492),
+                                Color(0xFFF2BE42),
+                                Color(0xFFCF8E1D),
+                              ],
+                            )
+                          : null,
+                    ),
+                    child: Text(
+                      c.prenom,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: active
+                            ? const Color(0xFF081528)
+                            : const Color(0xFFDCE6F3),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // CADRE BLANC regroupant Horaires & Fermetures
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE4E9F0)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.30),
+                blurRadius: 28,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    _tabBtn(0, Icons.calendar_view_week_rounded, 'Horaires'),
+                    _tabBtn(1, Icons.event_busy_rounded, 'Fermetures'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (_loadingDetails)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_activeTab == 0)
+                _buildSemainePanel(isDesktop)
+              else
+                _buildFermeturesPanel(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // CTA principal Enregistrer + bouton Retour
+        _goldButton(
+          label: _saving ? 'Enregistrement...' : 'Enregistrer les horaires',
+          icon: Icons.check_rounded,
+          onPressed: _saving ? null : _enregistrerPlanning,
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: BorderSide(
+              color: const Color(0xFFD7AE68).withValues(alpha: 0.75),
+            ),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          onPressed: _retour,
+          icon: const Icon(Icons.arrow_back_rounded, size: 18),
+          label: const Text(
+            'Retour',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _kpi(String label, String value, {bool isGold = false}) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 10, color: Color(0xFF9FB2CC)),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: isGold ? _gold : Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabBtn(int index, IconData icon, String label) {
+    final active = _activeTab == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _activeTab = index),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            gradient: active
+                ? const LinearGradient(
+                    colors: [
+                      Color(0xFFFCE492),
+                      Color(0xFFF2BE42),
+                      Color(0xFFCF8E1D),
+                    ],
+                  )
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: active
+                    ? const Color(0xFF081528)
+                    : const Color(0xFF475569),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: active
+                      ? const Color(0xFF081528)
+                      : const Color(0xFF475569),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSemainePanel(bool isDesktop) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFFFEF6DB),
+                border: Border.all(
+                  color: const Color(0xFFE5B84B).withValues(alpha: 0.65),
+                ),
+              ),
+              child: const Icon(Icons.schedule_rounded,
+                  size: 15, color: Color(0xFFB47D12)),
+            ),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'Horaires d’ouverture *',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: _navy,
+                ),
+              ),
+            ),
+            if (_hasUnsavedChanges)
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: const Color(0xFFFDE68A)),
+                ),
+                child: const Text(
+                  'Non enregistré',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFB45309),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        ..._semaine.map((day) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: day.estActif
+                    ? const Color(0xFFF8FAFC)
+                    : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        height: 26,
+                        child: Switch(
+                          value: day.estActif,
+                          activeThumbColor: const Color(0xFFE5B343),
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                          onChanged: (v) =>
+                              _modifierJour(day.jourSemaine, estActif: v),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _jourLabel(day.jourSemaine),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: _navy,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (day.estActif)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _timeDropdown(
+                          _normalizeOption(day.heureDebut),
+                          (v) => _modifierJour(
+                            day.jourSemaine,
+                            heureDebut: v,
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            '–',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                        _timeDropdown(
+                          _normalizeOption(day.heureFin),
+                          (v) => _modifierJour(
+                            day.jourSemaine,
+                            heureFin: v,
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    const Padding(
+                      padding: EdgeInsets.only(right: 6),
+                      child: Text(
+                        'Fermé',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _timeDropdown(String value, ValueChanged<String> onChanged) {
+    return Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: const Color(0xFFD7AE68).withValues(alpha: 0.75),
+        ),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isDense: true,
+          dropdownColor: Colors.white,
+          icon: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            size: 16,
+            color: Color(0xFF475569),
+          ),
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: _navy,
+          ),
+          items: _timeOptions
+              .map(
+                (t) => DropdownMenuItem<String>(
+                  value: t,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.schedule_rounded,
+                        size: 12,
+                        color: Color(0xFFC28516),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(t),
+                    ],
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: (v) {
+            if (v != null) onChanged(v);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFermeturesPanel() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Fermetures exceptionnelles',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: _navy,
+                ),
+              ),
+            ),
+            InkWell(
+              onTap: _ouvrirAjoutFermeture,
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFFFCE492),
+                      Color(0xFFF2BE42),
+                      Color(0xFFCF8E1D),
+                    ],
+                  ),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add_rounded, size: 15, color: Color(0xFF081528)),
+                    SizedBox(width: 3),
+                    Text(
+                      'Ajouter',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF081528),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (_fermetures.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: const Column(
+              children: [
+                Icon(Icons.event_available_rounded,
+                    size: 28, color: Color(0xFF94A3B8)),
+                SizedBox(height: 6),
+                Text(
+                  'Aucune fermeture exceptionnelle planifiée.',
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                ),
+              ],
+            ),
+          )
+        else
+          ..._fermetures.map((f) {
+            final labelDate = f.dateDebut == f.dateFin
+                ? _formatDateFr(f.dateDebut)
+                : '${_formatDateFr(f.dateDebut)} → ${_formatDateFr(f.dateFin)}';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            labelDate,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFB47D12),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            f.motif ?? 'Indisponible',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF475569),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => _supprimerFermeture(f.id),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 19),
+                      color: const Color(0xFFDC2626),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+
+  Widget _goldButton({
+    required String label,
+    IconData? icon,
+    required VoidCallback? onPressed,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0xFFFFF2BE)),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFE693), Color(0xFFF3BE3F), Color(0xFFD3921B)],
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(999),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 18, color: const Color(0xFF081528)),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF081528),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Barre de navigation inférieure EXACTEMENT identique à Accueil / Prestations / Coiffeurs
+  Widget _buildBottomBar() {
+    return SizedBox(
+      height: 76,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          Container(
+            height: 64,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFF071325),
+              border: Border(
+                top: BorderSide(
+                  color: const Color(0xFFD7AE68).withValues(alpha: 0.4),
+                ),
+              ),
+            ),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: BarberBottomBarCornerWaves()),
+                Row(
+                  children: [
+                    _bottomNavItem(
+                      Icons.home_rounded,
+                      'Accueil',
+                      onTap: _allerAccueil,
+                    ),
+                    _bottomNavItem(
+                      Icons.content_cut_rounded,
+                      'Prestations',
+                      onTap: () => context.push('/prestations'),
+                    ),
+                    const Expanded(child: SizedBox()),
+                    _bottomNavItem(
+                      Icons.people_alt_rounded,
+                      'Coiffeurs',
+                      onTap: () => context.push('/coiffeurs'),
+                    ),
+                    _bottomNavItem(
+                      Icons.person_rounded,
+                      'Compte',
+                      active: true,
+                      onTap: _allerCompte,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 0,
+            child: GestureDetector(
+              onTap: () => context.push('/date-heure'),
+              child: Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFFFF1BD),
+                    width: 1.5,
+                  ),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFFAE08A),
+                      Color(0xFFF1BE43),
+                      Color(0xFFD4931E),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _gold.withValues(alpha: 0.45),
+                      blurRadius: 18,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.calendar_month_rounded,
+                  color: Color(0xFF0A1526),
+                  size: 26,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bottomNavItem(
+    IconData icon,
+    String label, {
+    bool active = false,
+    VoidCallback? onTap,
+  }) {
+    final color = active ? _gold : const Color(0xFFC4D0E2);
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

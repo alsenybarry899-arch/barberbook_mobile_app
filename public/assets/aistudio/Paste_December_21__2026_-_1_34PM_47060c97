@@ -1,0 +1,839 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/network/api_exceptions.dart';
+import '../../../../core/storage/token_storage.dart';
+import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/decorations/barber_gold_waves.dart';
+import '../../../../core/widgets/feedback/app_snackbar.dart';
+import '../../../disponibilites/data/models/horaire_model.dart';
+import '../../../disponibilites/data/repositories/disponibilites_repository.dart';
+
+class _NoScrollbarBehavior extends ScrollBehavior {
+  const _NoScrollbarBehavior();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
+  }
+}
+
+class _DateHeureGoldRibbonPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final ribbonPath = Path()
+      ..moveTo(0, h * 0.61)
+      ..cubicTo(w * 0.19, h * 0.07, w * 0.41, h * 0.82, w * 0.66, h * 0.57)
+      ..cubicTo(w * 0.80, h * 0.43, w * 0.92, h * 0.18, w, h * 0.04)
+      ..lineTo(w, h * 0.16)
+      ..cubicTo(w * 0.91, h * 0.32, w * 0.80, h * 0.55, w * 0.66, h * 0.68)
+      ..cubicTo(w * 0.40, h * 0.93, w * 0.18, h * 0.25, 0, h * 0.68)
+      ..close();
+
+    canvas.drawPath(
+      ribbonPath,
+      Paint()
+        ..color = const Color(0xFFF4C852).withValues(alpha: 0.55)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+    );
+
+    canvas.drawPath(
+      ribbonPath,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [
+            Color(0x669C6B14),
+            Color(0xFFE4AE3A),
+            Color(0xFFFFF0A8),
+            Color(0xFFF2B939),
+            Color(0xFFFFF4C2),
+            Color(0xFFC88718),
+          ],
+          stops: [0.0, 0.16, 0.38, 0.62, 0.86, 1.0],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class DateHeurePage extends StatefulWidget {
+  const DateHeurePage({super.key});
+
+  @override
+  State<DateHeurePage> createState() => _DateHeurePageState();
+}
+
+class _DateHeurePageState extends State<DateHeurePage> {
+  static const Color _bgDark = Color(0xFF040E1E);
+  static const Color _navy = Color(0xFF0B1B34);
+  static const Color _gold = Color(0xFFF4C852);
+
+  final DisponibilitesRepository _repository = DisponibilitesRepository();
+  final TokenStorage _tokenStorage = TokenStorage();
+
+  bool _loadingInit = true;
+  bool _loadingCreneaux = false;
+  bool _estConnecte = false;
+
+  List<PrestationResumeModel> _prestations = [];
+  List<CoiffeurResumeModel> _coiffeurs = [];
+  String? _selectedPrestationId;
+  String? _selectedCoiffeurId;
+  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
+  CreneauxResponseModel? _creneauxResponse;
+  String? _selectedSlot;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialiser();
+  }
+
+  String _toIsoDate(DateTime d) {
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '$y-$m-$day';
+  }
+
+  String _formatDateFr(DateTime d) {
+    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+  }
+
+  Future<void> _initialiser() async {
+    try {
+      final hasToken = await _tokenStorage.hasToken();
+      final results = await Future.wait([
+        _repository.getPrestations(),
+        _repository.getCoiffeurs(),
+      ]);
+      if (!mounted) return;
+      final prestations = results[0] as List<PrestationResumeModel>;
+      final coiffeurs = results[1] as List<CoiffeurResumeModel>;
+
+      setState(() {
+        _estConnecte = hasToken;
+        _prestations = prestations;
+        _coiffeurs = coiffeurs;
+        _selectedPrestationId =
+            prestations.isNotEmpty ? prestations.first.id : null;
+        _selectedCoiffeurId = coiffeurs.isNotEmpty ? coiffeurs.first.id : null;
+        _loadingInit = false;
+      });
+      await _chargerCreneaux();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingInit = false);
+      AppSnackBar.show(
+        context: context,
+        message: e is ApiException
+            ? e.message
+            : 'Impossible de charger les disponibilités.',
+        type: SnackBarType.error,
+      );
+    }
+  }
+
+  Future<void> _chargerCreneaux() async {
+    final pId = _selectedPrestationId;
+    final cId = _selectedCoiffeurId;
+    if (pId == null || cId == null) return;
+
+    setState(() {
+      _loadingCreneaux = true;
+      _selectedSlot = null;
+    });
+    try {
+      final res = await _repository.getCreneauxDisponibles(
+        coiffeurId: cId,
+        prestationId: pId,
+        dateIso: _toIsoDate(_selectedDate),
+      );
+      if (!mounted) return;
+      setState(() {
+        _creneauxResponse = res;
+        _loadingCreneaux = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingCreneaux = false);
+      AppSnackBar.show(
+        context: context,
+        message: e is ApiException
+            ? e.message
+            : 'Impossible de calculer les créneaux.',
+        type: SnackBarType.error,
+      );
+    }
+  }
+
+  void _continuer() {
+    if (_creneauxResponse?.statut != 'OUVERT' || _selectedSlot == null) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Veuillez sélectionner une date ouverte et un créneau libre.',
+        type: SnackBarType.warning,
+      );
+      return;
+    }
+    AppSnackBar.show(
+      context: context,
+      message:
+          'Créneau $_selectedSlot choisi le ${_formatDateFr(_selectedDate)} — prêt pour la Confirmation + OTP.',
+      type: SnackBarType.success,
+    );
+  }
+
+  void _allerAccueil() => context.go(_estConnecte ? '/espace-client' : '/');
+  void _allerCompte() => context.go(_estConnecte ? '/profil' : '/connexion');
+
+  void _retour() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/coiffeurs');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = constraints.maxHeight;
+        if (width < 220 || height < 200) return const SizedBox.shrink();
+
+        final bool isDesktop = Responsive.isDesktop(width) && width >= height;
+        final bool isTablet = Responsive.isTablet(width) && !isDesktop;
+        final double maxContent = isDesktop ? 920 : (isTablet ? 680 : width);
+        final double hPad = isDesktop ? 32 : (isTablet ? 24 : 16);
+
+        return Scaffold(
+          backgroundColor: _bgDark,
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFF040E1E), Color(0xFF071934), Color(0xFF040F22)],
+              ),
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ScrollConfiguration(
+                    behavior: const _NoScrollbarBehavior(),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          _buildHeader(isDesktop, isTablet, hPad),
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: maxContent),
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 24),
+                                child: _loadingInit
+                                    ? const Padding(
+                                        padding: EdgeInsets.all(48),
+                                        child: CircularProgressIndicator(
+                                          color: _gold,
+                                        ),
+                                      )
+                                    : _buildContent(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (!isDesktop) _buildBottomBar(),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader(bool isDesktop, bool isTablet, double hPad) {
+    final maxNav = isDesktop ? 1160.0 : (isTablet ? 720.0 : double.infinity);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Opacity(
+            opacity: 0.50,
+            child: Image.asset(
+              'assets/images/horaires_hero_bg.jpg',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+              errorBuilder: (_, _, _) => Container(color: _bgDark),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF030A16).withValues(alpha: 0.88),
+                  const Color(0xFF051023).withValues(alpha: 0.70),
+                  const Color(0xFF040F22),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Column(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxNav),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 10),
+                    child: Row(
+                      children: [
+                        InkWell(
+                          onTap: _retour,
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: const Color(0xFF09182F)
+                                  .withValues(alpha: 0.85),
+                              border: Border.all(
+                                color: const Color(0xFFD7AE68)
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.chevron_left_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: isDesktop
+                                ? MainAxisAlignment.start
+                                : MainAxisAlignment.center,
+                            children: [
+                              if (isDesktop) const SizedBox(width: 12),
+                              Image.asset(
+                                'assets/logos/barberbook_logo.png',
+                                width: 34,
+                                height: 34,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.content_cut_rounded,
+                                  color: _gold,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              RichText(
+                                text: const TextSpan(
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: 'Barber',
+                                      style: TextStyle(color: Colors.white),
+                                    ),
+                                    TextSpan(
+                                      text: 'Book',
+                                      style: TextStyle(color: _gold),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 36),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              height: 34,
+              child: CustomPaint(painter: _DateHeureGoldRibbonPainter()),
+            ),
+            // Stepper 4 étapes client
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(hPad, 4, hPad, 14),
+                  child: Row(
+                    children: [
+                      _stepItem(1, 'Prestation', done: true,
+                          onTap: () => context.push('/prestations')),
+                      _stepItem(2, 'Coiffeur', done: true,
+                          onTap: () => context.push('/coiffeurs')),
+                      _stepItem(3, 'Date & Heure', active: true),
+                      _stepItem(4, 'Confirmation', onTap: _continuer),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _stepItem(
+    int num,
+    String label, {
+    bool done = false,
+    bool active = false,
+    VoidCallback? onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: active ? null : const Color(0xFF09182F),
+                border: Border.all(
+                  color: active
+                      ? const Color(0xFFFFF3BE)
+                      : done
+                          ? _gold
+                          : Colors.white.withValues(alpha: 0.4),
+                  width: done ? 1.5 : 1,
+                ),
+                gradient: active
+                    ? const LinearGradient(
+                        colors: [
+                          Color(0xFFFFE896),
+                          Color(0xFFF2BE42),
+                          Color(0xFFCF8E1D),
+                        ],
+                      )
+                    : null,
+              ),
+              child: done
+                  ? const Icon(Icons.check_rounded, size: 16, color: _gold)
+                  : Text(
+                      '$num',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: active
+                            ? const Color(0xFF081528)
+                            : const Color(0xFFCBD5E1),
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                color: active
+                    ? _gold
+                    : done
+                        ? Colors.white
+                        : const Color(0xFFC5D1E2),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    final res = _creneauxResponse;
+    final isOpen = res?.statut == 'OUVERT';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Cadre blanc principal client
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE4E9F0)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.30),
+                blurRadius: 28,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Choisissez votre créneau',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: _navy,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_prestations.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedPrestationId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Prestation *',
+                    isDense: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  items: _prestations
+                      .map(
+                        (p) => DropdownMenuItem(
+                          value: p.id,
+                          child: Text(
+                            '${p.nom} (${p.dureeMinutes} min)',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _selectedPrestationId = v);
+                    _chargerCreneaux();
+                  },
+                ),
+              const SizedBox(height: 10),
+              if (_coiffeurs.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedCoiffeurId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Coiffeur *',
+                    isDense: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  items: _coiffeurs
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c.id,
+                          child: Text(
+                            c.nomComplet,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _selectedCoiffeurId = v);
+                    _chargerCreneaux();
+                  },
+                ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _selectedDate,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 120)),
+                  );
+                  if (picked != null) {
+                    setState(() => _selectedDate = picked);
+                    await _chargerCreneaux();
+                  }
+                },
+                icon: const Icon(Icons.calendar_today_rounded, size: 16),
+                label: Text('Date : ${_formatDateFr(_selectedDate)}'),
+              ),
+              const SizedBox(height: 12),
+              if (_loadingCreneaux)
+                const Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (res != null) ...[
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isOpen
+                        ? const Color(0xFFECFDF5)
+                        : const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isOpen
+                          ? const Color(0xFFA7F3D0)
+                          : const Color(0xFFFDE68A),
+                    ),
+                  ),
+                  child: Text(
+                    isOpen
+                        ? '${res.creneauxDisponibles.length} créneau(x) libre(s) · ${res.dureeMinutes} min'
+                        : (res.motif ?? 'Aucun créneau disponible ce jour.'),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: isOpen
+                          ? const Color(0xFF047857)
+                          : const Color(0xFFB45309),
+                    ),
+                  ),
+                ),
+                if (res.creneauxDisponibles.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: res.creneauxDisponibles.map((slot) {
+                      final selected = _selectedSlot == slot;
+                      return ChoiceChip(
+                        selected: selected,
+                        label: Text(slot),
+                        selectedColor: _gold,
+                        backgroundColor: const Color(0xFFF8FAFC),
+                        side: BorderSide(
+                          color: selected
+                              ? const Color(0xFFD99B29)
+                              : const Color(0xFFCBD5E1),
+                        ),
+                        labelStyle: TextStyle(
+                          color: selected ? const Color(0xFF081528) : _navy,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                        onSelected: (_) => setState(() => _selectedSlot = slot),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: const Color(0xFFFFF2BE)),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFFE693), Color(0xFFF3BE3F), Color(0xFFD3921B)],
+            ),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _continuer,
+              borderRadius: BorderRadius.circular(999),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 13),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Continuer',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF081528),
+                      ),
+                    ),
+                    SizedBox(width: 6),
+                    Icon(Icons.arrow_forward_rounded,
+                        size: 18, color: Color(0xFF081528)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: BorderSide(
+              color: const Color(0xFFD7AE68).withValues(alpha: 0.75),
+            ),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          onPressed: _retour,
+          icon: const Icon(Icons.arrow_back_rounded, size: 18),
+          label: const Text(
+            'Retour',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Barre de navigation inférieure EXACTEMENT identique à Accueil / Prestations / Coiffeurs
+  Widget _buildBottomBar() {
+    return SizedBox(
+      height: 76,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          Container(
+            height: 64,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFF071325),
+              border: Border(
+                top: BorderSide(
+                  color: const Color(0xFFD7AE68).withValues(alpha: 0.4),
+                ),
+              ),
+            ),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: BarberBottomBarCornerWaves()),
+                Row(
+                  children: [
+                    _bottomNavItem(
+                      Icons.home_rounded,
+                      'Accueil',
+                      onTap: _allerAccueil,
+                    ),
+                    _bottomNavItem(
+                      Icons.content_cut_rounded,
+                      'Prestations',
+                      onTap: () => context.push('/prestations'),
+                    ),
+                    const Expanded(child: SizedBox()),
+                    _bottomNavItem(
+                      Icons.people_alt_rounded,
+                      'Coiffeurs',
+                      onTap: () => context.push('/coiffeurs'),
+                    ),
+                    _bottomNavItem(
+                      Icons.person_rounded,
+                      'Compte',
+                      onTap: _allerCompte,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 0,
+            child: Container(
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: const Color(0xFFFFF1BD),
+                  width: 1.5,
+                ),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFFFAE08A),
+                    Color(0xFFF1BE43),
+                    Color(0xFFD4931E),
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: _gold.withValues(alpha: 0.55),
+                    blurRadius: 18,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.calendar_month_rounded,
+                color: Color(0xFF0A1526),
+                size: 26,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bottomNavItem(
+    IconData icon,
+    String label, {
+    bool active = false,
+    VoidCallback? onTap,
+  }) {
+    final color = active ? _gold : const Color(0xFFC4D0E2);
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

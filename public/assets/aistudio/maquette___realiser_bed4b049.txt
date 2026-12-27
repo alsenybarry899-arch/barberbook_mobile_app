@@ -1,0 +1,22 @@
+Les maquettes déjà réalisées
+Nous avons notamment travaillé sur :
+1. L'écran Splash.
+2. L'accueil public.
+3. Le catalogue des prestations.
+4. La fiche détaillée d'une prestation.
+5. La liste des coiffeurs.
+6. Le profil d'un coiffeur.
+7. L'inscription.
+8. La connexion.
+9. Le tableau de bord client.
+10. Le choix d'une prestation.
+11. Le choix d'un coiffeur.
+12. Le choix d'une date et d'une heure.
+Nous avions également prévu de poursuivre avec l'écran des créneaux réellement disponibles.
+2. Les décisions graphiques à respecter
+Nous avons validé :
+- Bleu nuit : #14243B
+- Or : #D7AE68
+- Blanc : #FFFFFF
+- Fond clair : #F5F6F8
+La direction artistique est premium, moderne, élégante et professionnelle.

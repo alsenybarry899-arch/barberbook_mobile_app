@@ -1,0 +1,934 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/network/api_exceptions.dart';
+import '../../../../core/storage/token_storage.dart';
+import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/decorations/barber_page_hero.dart';
+import '../../../../core/widgets/feedback/app_snackbar.dart';
+import '../../../../core/widgets/navigation/barber_app_shell.dart';
+import '../../../authentification/data/models/utilisateur_model.dart';
+import '../../../authentification/data/repositories/auth_repository.dart';
+import '../../../coiffeurs/data/models/coiffeur_model.dart';
+import '../../../coiffeurs/data/repositories/coiffeurs_repository.dart';
+import '../../../disponibilites/data/models/horaire_model.dart';
+import '../../../disponibilites/data/repositories/disponibilites_repository.dart';
+import '../../data/models/reservation_model.dart';
+
+
+class DateHeurePage extends StatefulWidget {
+  const DateHeurePage({super.key});
+
+  @override
+  State<DateHeurePage> createState() => _DateHeurePageState();
+}
+
+class _DateHeurePageState extends State<DateHeurePage> {
+  static const Color _navy = Color(0xFF081A33);
+  static const Color _gold = Color(0xFFF4C852);
+  static const Color _goldDark = Color(0xFFD9951B);
+
+  final DisponibilitesRepository _dispoRepository = DisponibilitesRepository();
+  final CoiffeursRepository _coiffeursRepository = CoiffeursRepository();
+  final AuthRepository _authRepository = AuthRepository();
+  final TokenStorage _tokenStorage = TokenStorage();
+
+  bool _loadingInit = true;
+  bool _loadingCreneaux = false;
+  bool _estConnecte = false;
+  UtilisateurModel? _utilisateur;
+
+  List<PrestationResumeModel> _prestations = [];
+  List<CoiffeurModel> _coiffeurs = [];
+  String? _selectedPrestationId;
+  String? _selectedCoiffeurId;
+  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
+  CreneauxResponseModel? _creneauxResponse;
+  String? _selectedSlot;
+
+  bool get _isAdmin =>
+      _utilisateur?.hasRole('ADMINISTRATEUR_SYSTEME') ?? false;
+  bool get _isOwner =>
+      !_isAdmin && (_utilisateur?.hasRole('PROPRIETAIRE_SALON') ?? false);
+  bool get _isBarber =>
+      !_isAdmin && !_isOwner && (_utilisateur?.hasRole('COIFFEUR') ?? false);
+  bool get _isProOrAdmin => _isAdmin || _isOwner || _isBarber;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialiser();
+  }
+
+  String _toIsoDate(DateTime d) {
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    return '$y-$m-$day';
+  }
+
+  String _formatDateFr(DateTime d) {
+    return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+  }
+
+  String _formatDayShort(DateTime d) {
+    const jours = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
+    return jours[(d.weekday - 1) % 7];
+  }
+
+  String _formatGnf(int value) {
+    final raw = value.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < raw.length; i++) {
+      final posFromEnd = raw.length - i;
+      buffer.write(raw[i]);
+      if (posFromEnd > 1 && posFromEnd % 3 == 1) {
+        buffer.write(' ');
+      }
+    }
+    return '${buffer.toString()} GNF';
+  }
+
+  List<DateTime> get _quickDates {
+    final now = DateTime.now();
+    final base = DateTime(now.year, now.month, now.day);
+    return List.generate(5, (i) => base.add(Duration(days: i)));
+  }
+
+  Future<void> _initialiser() async {
+    try {
+      final hasToken = await _tokenStorage.hasToken();
+      UtilisateurModel? user;
+      if (hasToken) {
+        try {
+          user = await _authRepository.recupererProfil();
+        } catch (_) {
+          user = null;
+        }
+      }
+
+      final results = await Future.wait([
+        _dispoRepository.getPrestations(),
+        _coiffeursRepository.recupererCoiffeurs(),
+      ]);
+      if (!mounted) return;
+
+      final prestations = results[0] as List<PrestationResumeModel>;
+      final rawCoiffeurs = results[1] as List<CoiffeurModel>;
+
+      // Anti-auto-réservation : exclure le profil coiffeur appartenant à l'utilisateur connecté
+      final filteredCoiffeurs = user == null
+          ? rawCoiffeurs
+          : rawCoiffeurs.where((c) => c.utilisateurId != user!.id).toList();
+
+      setState(() {
+        _estConnecte = hasToken && user != null;
+        _utilisateur = user;
+        _prestations = prestations;
+        _coiffeurs = filteredCoiffeurs;
+        _selectedPrestationId =
+            prestations.isNotEmpty ? prestations.first.id : null;
+        _selectedCoiffeurId =
+            filteredCoiffeurs.isNotEmpty ? filteredCoiffeurs.first.id : null;
+        _loadingInit = false;
+      });
+      await _chargerCreneaux();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingInit = false);
+      AppSnackBar.show(
+        context: context,
+        message: e is ApiException
+            ? e.message
+            : 'Impossible de charger les disponibilités.',
+        type: SnackBarType.error,
+      );
+    }
+  }
+
+  Future<void> _chargerCreneaux() async {
+    final pId = _selectedPrestationId;
+    final cId = _selectedCoiffeurId;
+    if (pId == null || cId == null) {
+      if (mounted) {
+        setState(() {
+          _creneauxResponse = null;
+          _selectedSlot = null;
+        });
+      }
+      return;
+    }
+
+    setState(() {
+      _loadingCreneaux = true;
+      _selectedSlot = null;
+    });
+    try {
+      final res = await _dispoRepository.getCreneauxDisponibles(
+        coiffeurId: cId,
+        prestationId: pId,
+        dateIso: _toIsoDate(_selectedDate),
+      );
+      if (!mounted) return;
+      setState(() {
+        _creneauxResponse = res;
+        _loadingCreneaux = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingCreneaux = false);
+      AppSnackBar.show(
+        context: context,
+        message: e is ApiException
+            ? e.message
+            : 'Impossible de calculer les créneaux.',
+        type: SnackBarType.error,
+      );
+    }
+  }
+
+  Future<void> _continuer() async {
+    if (_isProOrAdmin) {
+      AppSnackBar.show(
+        context: context,
+        message:
+            'Déconnectez-vous de votre compte professionnel pour réserver en tant que Client.',
+        type: SnackBarType.warning,
+      );
+      return;
+    }
+
+    if (_creneauxResponse?.statut != 'OUVERT' || _selectedSlot == null) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Veuillez sélectionner une date ouverte et un créneau libre.',
+        type: SnackBarType.warning,
+      );
+      return;
+    }
+
+    final hasToken = await _tokenStorage.hasToken();
+    if (!mounted) return;
+    if (!hasToken) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Veuillez vous connecter pour confirmer votre réservation.',
+        type: SnackBarType.warning,
+      );
+      context.push('/connexion');
+      return;
+    }
+
+    final prestation = _prestations.firstWhere(
+      (p) => p.id == _selectedPrestationId,
+    );
+    final coiffeur = _coiffeurs.firstWhere(
+      (c) => c.id == _selectedCoiffeurId,
+    );
+
+    if (_utilisateur != null && coiffeur.utilisateurId == _utilisateur!.id) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Vous ne pouvez pas réserver un rendez-vous avec vous-même.',
+        type: SnackBarType.error,
+      );
+      return;
+    }
+
+    context.push(
+      '/confirmation',
+      extra: ConfirmationArgs(
+        prestationId: prestation.id,
+        prestationNom: prestation.nom,
+        dureeMinutes: prestation.dureeMinutes,
+        coiffeurId: coiffeur.id,
+        coiffeurNom: coiffeur.nomComplet,
+        dateIso: _toIsoDate(_selectedDate),
+        heureDebut: _selectedSlot!,
+      ),
+    );
+  }
+
+  void _retour() {
+    if (context.canPop()) {
+      context.pop();
+    } else if (_isOwner) {
+      context.go('/dashboard-proprietaire');
+    } else if (_isBarber) {
+      context.go('/dashboard-coiffeur');
+    } else if (_estConnecte) {
+      context.go('/espace-client');
+    } else {
+      context.go('/accueil');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BarberAppShell(
+      utilisateur: _utilisateur,
+      activeRoute: '/date-heure',
+      bottomNavIndex: 2,
+      showBackButton: true,
+      onBack: _retour,
+      bodyBackgroundColor: Colors.white,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final isDesktop = Responsive.isDesktop(width);
+          final maxContent = isDesktop ? 760.0 : 540.0;
+
+          return SingleChildScrollView(
+            child: Column(
+              children: [
+                const BarberPageHero(
+                  imageAsset: 'assets/images/horaires_hero_bg.jpg',
+                  title: 'Choisir une date',
+                  subtitle: 'Réservez votre créneau en quelques secondes.',
+                  height: 158,
+                ),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxContent),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                      child: _loadingInit
+                          ? const Padding(
+                              padding: EdgeInsets.all(48),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: _goldDark,
+                                ),
+                              ),
+                            )
+                          : _buildContent(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildStepper() {
+    final steps = [
+      (1, 'Prestation', Icons.content_cut_rounded, true, false,
+          () => context.go('/prestations')),
+      (2, 'Coiffeur', Icons.person_rounded, true, false,
+          () => context.go('/coiffeurs')),
+      (3, 'Date & Heure', Icons.calendar_month_rounded, false, true, null),
+      (4, 'Confirmé', Icons.check_circle_outline_rounded, false, false,
+          _continuer),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Positioned(
+            top: 19,
+            left: 38,
+            right: 38,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 3,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF2B834),
+                      borderRadius: BorderRadius.horizontal(
+                        left: Radius.circular(999),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    height: 3,
+                    color: const Color(0xFFF2B834),
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    height: 3,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.horizontal(
+                        right: Radius.circular(999),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Row(
+            children: steps.map((step) {
+              final (_, label, icon, done, active, onTap) = step;
+              final Color bgColor = active
+                  ? const Color(0xFFFFE484)
+                  : done
+                      ? _navy
+                      : const Color(0xFFF4F7FC);
+              final Color borderColor = active
+                  ? _goldDark
+                  : done
+                      ? const Color(0xFFF2B834)
+                      : const Color(0xFFDCE5F2);
+              final Color iconColor = active
+                  ? _navy
+                  : done
+                      ? _gold
+                      : const Color(0xFF64748B);
+
+              return Expanded(
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: bgColor,
+                          border: Border.all(color: borderColor, width: 2),
+                          boxShadow: active
+                              ? [
+                                  BoxShadow(
+                                    color: _gold.withValues(alpha: 0.45),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Icon(
+                          done ? Icons.check_rounded : icon,
+                          size: 18,
+                          color: iconColor,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 10.5,
+                          fontWeight:
+                              active || done ? FontWeight.w700 : FontWeight.w500,
+                          color: active || done
+                              ? _navy
+                              : const Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    final res = _creneauxResponse;
+    final isOpen = res?.statut == 'OUVERT';
+    final selectedIso = _toIsoDate(_selectedDate);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildStepper(),
+        if (_isProOrAdmin)
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFFDE68A)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.shield_outlined,
+                  color: Color(0xFFB45309),
+                  size: 19,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Vous êtes connecté en profil professionnel (${_isAdmin ? 'Administrateur' : _isOwner ? 'Responsable' : 'Coiffeur'}). Pour réserver, déconnectez-vous puis reconnectez-vous avec un compte Client.',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 11.5,
+                      color: Color(0xFF92400E),
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE6ECF4)),
+            boxShadow: [
+              BoxShadow(
+                color: _navy.withValues(alpha: 0.06),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 4,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: _goldDark,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Choisissez votre créneau',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: _navy,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (_prestations.isNotEmpty)
+                DropdownButtonFormField<String>(
+                  key: ValueKey('prestation_$_selectedPrestationId'),
+                  initialValue: _selectedPrestationId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Prestation *',
+                    filled: true,
+                    fillColor: const Color(0xFFF4F7FC),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: const BorderSide(color: _goldDark, width: 1.5),
+                    ),
+                  ),
+                  items: _prestations
+                      .map(
+                        (p) => DropdownMenuItem(
+                          value: p.id,
+                          child: Text(
+                            p.prixGnf > 0
+                                ? '${p.nom} (${p.dureeMinutes} min · ${_formatGnf(p.prixGnf)})'
+                                : '${p.nom} (${p.dureeMinutes} min)',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _navy,
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _selectedPrestationId = v);
+                    _chargerCreneaux();
+                  },
+                ),
+              const SizedBox(height: 12),
+              if (_coiffeurs.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: const Text(
+                    'Aucun autre coiffeur disponible pour réserver actuellement.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                )
+              else
+                DropdownButtonFormField<String>(
+                  key: ValueKey('coiffeur_$_selectedCoiffeurId'),
+                  initialValue: _selectedCoiffeurId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Coiffeur *',
+                    filled: true,
+                    fillColor: const Color(0xFFF4F7FC),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: const BorderSide(color: Color(0xFFDCE5F2)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: const BorderSide(color: _goldDark, width: 1.5),
+                    ),
+                  ),
+                  items: _coiffeurs
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c.id,
+                          child: Text(
+                            c.specialite.isNotEmpty
+                                ? '${c.nomComplet} · ${c.specialite}'
+                                : c.nomComplet,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _navy,
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _selectedCoiffeurId = v);
+                    _chargerCreneaux();
+                  },
+                ),
+              const SizedBox(height: 16),
+              const Row(
+                children: [
+                  Icon(Icons.calendar_today_rounded, size: 15, color: _goldDark),
+                  SizedBox(width: 6),
+                  Text(
+                    'Sélectionner un jour',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: _navy,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: _quickDates.map((d) {
+                  final iso = _toIsoDate(d);
+                  final active = iso == selectedIso;
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          setState(() => _selectedDate = d);
+                          _chargerCreneaux();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: active ? _navy : const Color(0xFFF4F7FC),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: active ? _navy : const Color(0xFFDCE5F2),
+                            ),
+                            boxShadow: active
+                                ? [
+                                    BoxShadow(
+                                      color: _navy.withValues(alpha: 0.22),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                _formatDayShort(d),
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: active
+                                      ? _gold
+                                      : const Color(0xFF64748B),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: active ? Colors.white : _navy,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _navy,
+                  side: const BorderSide(color: Color(0xFFDCE5F2)),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _selectedDate,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 120)),
+                  );
+                  if (picked != null) {
+                    setState(() => _selectedDate = picked);
+                    await _chargerCreneaux();
+                  }
+                },
+                icon: const Icon(Icons.date_range_rounded, size: 16),
+                label: Text(
+                  'Autre date (${_formatDateFr(_selectedDate)})',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Row(
+                children: [
+                  Icon(Icons.schedule_rounded, size: 15, color: _goldDark),
+                  SizedBox(width: 6),
+                  Text(
+                    'Créneaux disponibles',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: _navy,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (_loadingCreneaux)
+                const Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Center(
+                    child: CircularProgressIndicator(color: _goldDark),
+                  ),
+                )
+              else if (res != null) ...[
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: isOpen
+                        ? const Color(0xFFECFDF5)
+                        : const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isOpen
+                          ? const Color(0xFFA7F3D0)
+                          : const Color(0xFFFDE68A),
+                    ),
+                  ),
+                  child: Text(
+                    isOpen
+                        ? '${res.creneauxDisponibles.length} créneau(x) libre(s) · ${res.dureeMinutes} min'
+                        : (res.motif ?? 'Aucun créneau disponible ce jour.'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isOpen
+                          ? const Color(0xFF047857)
+                          : const Color(0xFFB45309),
+                    ),
+                  ),
+                ),
+                if (res.creneauxDisponibles.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      childAspectRatio: 2.55,
+                    ),
+                    itemCount: res.creneauxDisponibles.length,
+                    itemBuilder: (context, index) {
+                      final slot = res.creneauxDisponibles[index];
+                      final selected = _selectedSlot == slot;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => setState(() => _selectedSlot = slot),
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: selected ? _navy : Colors.white,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color:
+                                  selected ? _navy : const Color(0xFFDCE5F2),
+                            ),
+                            boxShadow: selected
+                                ? [
+                                    BoxShadow(
+                                      color: _navy.withValues(alpha: 0.2),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Text(
+                            slot,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: selected ? Colors.white : _navy,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Opacity(
+          opacity: _isProOrAdmin ? 0.55 : 1,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: const Color(0xFFFFF2BE)),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFFFFE484),
+                  Color(0xFFF4BE38),
+                  Color(0xFFD9951B),
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: _gold.withValues(alpha: 0.35),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _isProOrAdmin ? null : _continuer,
+                borderRadius: BorderRadius.circular(999),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 14),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Continuer',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: _navy,
+                        ),
+                      ),
+                      SizedBox(width: 6),
+                      Icon(Icons.arrow_forward_rounded, size: 18, color: _navy),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _navy,
+            side: const BorderSide(color: Color(0xFF94A3B8)),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          onPressed: _retour,
+          icon: const Icon(Icons.arrow_back_rounded, size: 18),
+          label: const Text(
+            'Retour',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+}

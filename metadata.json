@@ -1,0 +1,6 @@
+{
+  "name": "Maison Véra — Coiffure & Réservation",
+  "description": "Réservez votre coupe, balayage ou soin botanique chez Maison Véra, atelier de coiffure sur rendez-vous à Paris.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

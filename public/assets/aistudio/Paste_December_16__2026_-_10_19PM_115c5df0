@@ -1,0 +1,1031 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/decorations/barber_gold_waves.dart';
+
+class _PrestationItem {
+  final String name;
+  final String duration;
+  final String priceGnf;
+  final String imageUrl;
+
+  const _PrestationItem({
+    required this.name,
+    required this.duration,
+    required this.priceGnf,
+    required this.imageUrl,
+  });
+}
+
+class _CoiffeurItem {
+  final String name;
+  final String role;
+  final bool isOwner;
+  final String imageUrl;
+
+  const _CoiffeurItem({
+    required this.name,
+    required this.role,
+    required this.isOwner,
+    required this.imageUrl,
+  });
+}
+
+class AccueilPage extends StatefulWidget {
+  const AccueilPage({super.key});
+
+  @override
+  State<AccueilPage> createState() => _AccueilPageState();
+}
+
+class _AccueilPageState extends State<AccueilPage> {
+  int _selectedIndex = 0;
+
+  static const Color _bgDark = Color(0xFF061326);
+  static const Color _bgMid = Color(0xFF0E203C);
+  static const Color _cardBg = Color(0xFF0C1B33);
+  static const Color _cardBorder = Color(0xFF2B4263);
+  static const Color _gold = Color(0xFFF4C852);
+  static const Color _goldBorder = Color(0xFFD7AE68);
+  static const Color _textMuted = Color(0xFFC4D0E2);
+
+  static const List<_PrestationItem> _prestations = [
+    _PrestationItem(
+      name: 'Dégradé (Fade)',
+      duration: '45 min',
+      priceGnf: '40 000 GNF',
+      imageUrl:
+          'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=600&q=80',
+    ),
+    _PrestationItem(
+      name: 'Coupe + Barbe',
+      duration: '60 min',
+      priceGnf: '50 000 GNF',
+      imageUrl:
+          'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=600&q=80',
+    ),
+    _PrestationItem(
+      name: 'Coupe classique',
+      duration: '30 min',
+      priceGnf: '30 000 GNF',
+      imageUrl:
+          'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=600&q=80',
+    ),
+    _PrestationItem(
+      name: 'Taille de barbe',
+      duration: '20 min',
+      priceGnf: '20 000 GNF',
+      imageUrl:
+          'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=600&q=80',
+    ),
+  ];
+
+  static const List<_CoiffeurItem> _coiffeurs = [
+    _CoiffeurItem(
+      name: 'Mamadou Diallo',
+      role: 'Responsable · Coiffeur',
+      isOwner: true,
+      imageUrl:
+          'https://images.unsplash.com/photo-1531384441138-2736e62e0919?auto=format&fit=crop&w=400&q=80',
+    ),
+    _CoiffeurItem(
+      name: 'Ibrahima Barry',
+      role: 'Coiffeur',
+      isOwner: false,
+      imageUrl:
+          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+    ),
+    _CoiffeurItem(
+      name: 'Amadou Camara',
+      role: 'Coiffeur',
+      isOwner: false,
+      imageUrl:
+          'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80',
+    ),
+  ];
+
+  void _showAction(String message) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(color: Colors.white, fontFamily: 'Inter'),
+        ),
+        backgroundColor: const Color(0xFF14243B),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: _goldBorder),
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double width = constraints.maxWidth;
+        final double height = constraints.maxHeight;
+
+        // Protection contre la micro-fenêtre transitoire au démarrage de Chrome (ex: 1.3 x 1.3)
+        if (width < 220 || height < 200) {
+          return const Scaffold(
+            backgroundColor: _bgDark,
+            body: SizedBox.expand(),
+          );
+        }
+
+        final bool isDesktop = Responsive.isDesktop(width);
+        final bool isTablet = Responsive.isTablet(width);
+        final double maxContent = Responsive.maxContentWidth(width);
+        final double hPad = Responsive.horizontalPadding(width);
+
+        return Scaffold(
+          backgroundColor: _bgDark,
+          body: Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(-0.4, -0.7),
+                radius: 1.4,
+                colors: [_bgMid, _bgDark, Color(0xFF040C18)],
+              ),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // Lignes et vagues dorées signature BarberBook
+                Positioned.fill(
+                  child: BarberAccueilGoldWaves(
+                    heroWaveTop: isDesktop ? 132 : (isTablet ? 116 : 104),
+                    heroWaveHeight: isDesktop ? 160 : (isTablet ? 135 : 120),
+                    bottomWaveOffset: isDesktop ? 26 : 90,
+                  ),
+                ),
+
+                SafeArea(
+                  bottom: false,
+                  child: Column(
+                    children: [
+                      _buildTopBar(isDesktop, maxContent, hPad),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.only(
+                            top: isDesktop ? 24 : 14,
+                            bottom: isDesktop ? 40 : 28,
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: maxContent),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(horizontal: hPad),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _buildHeroBanner(isDesktop, isTablet),
+                                    SizedBox(height: isDesktop ? 30 : 22),
+                                    _buildQuickAccess(isDesktop),
+                                    SizedBox(height: isDesktop ? 30 : 22),
+                                    _buildPrestationsSection(
+                                      width,
+                                      isDesktop,
+                                      isTablet,
+                                    ),
+                                    SizedBox(height: isDesktop ? 30 : 22),
+                                    _buildCoiffeursSection(isDesktop, isTablet),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (!isDesktop) _buildBottomNavBar(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTopBar(bool isDesktop, double maxContent, double hPad) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color(0xFF071427).withValues(alpha: 0.90),
+        border: Border(
+          bottom: BorderSide(color: _goldBorder.withValues(alpha: 0.22)),
+        ),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxContent),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: hPad,
+              vertical: isDesktop ? 12 : 10,
+            ),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Image.asset(
+                    'assets/logos/barberbook_logo.png',
+                    height: isDesktop ? 48 : 42,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const Spacer(),
+                if (isDesktop) ...[
+                  _desktopNavLink('Accueil', 0),
+                  _desktopNavLink('Prestations', 1),
+                  _desktopNavLink('Coiffeurs', 2),
+                  _desktopNavLink('Compte', 3),
+                  const SizedBox(width: 24),
+                ],
+                OutlinedButton(
+                  onPressed: () => _showAction('Navigation vers Connexion'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _gold,
+                    backgroundColor: const Color(0xFF0B1930),
+                    side: const BorderSide(color: _gold, width: 1.2),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                  ),
+                  child: const Text(
+                    'Se connecter',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (isDesktop) ...[
+                  const SizedBox(width: 10),
+                  _goldPillButton(
+                    label: 'Réserver',
+                    onTap: () => _showAction('Parcours de réservation'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 11,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _desktopNavLink(String label, int index) {
+    final bool active = _selectedIndex == index;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: InkWell(
+        onTap: () {
+          setState(() => _selectedIndex = index);
+          _showAction('Section : $label');
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 14,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+              color: active ? _gold : _textMuted,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroBanner(bool isDesktop, bool isTablet) {
+    final double minHeight = isDesktop ? 320 : (isTablet ? 260 : 210);
+    final double titleSize = isDesktop ? 40 : (isTablet ? 32 : 25);
+
+    return SizedBox(
+      width: double.infinity,
+      child: Container(
+        constraints: BoxConstraints(minHeight: minHeight),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: _goldBorder.withValues(alpha: 0.6),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.45),
+              blurRadius: 28,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(21),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/accueil_hero_barber.png',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  errorBuilder: (_, _, _) =>
+                      Container(color: const Color(0xFF10223E)),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      stops: isDesktop
+                          ? const [0.0, 0.42, 0.72, 1.0]
+                          : const [0.0, 0.50, 0.80, 1.0],
+                      colors: [
+                        const Color(0xFF071427).withValues(alpha: 0.96),
+                        const Color(0xFF08162B).withValues(alpha: 0.88),
+                        const Color(0xFF0A1930).withValues(alpha: 0.40),
+                        const Color(0xFF0A1930).withValues(alpha: 0.08),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 40 : (isTablet ? 28 : 20),
+                  vertical: isDesktop ? 36 : (isTablet ? 28 : 22),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Votre style,',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: titleSize,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        height: 1.12,
+                      ),
+                    ),
+                    Text(
+                      'sur rendez-vous',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: titleSize,
+                        fontWeight: FontWeight.w700,
+                        color: _gold,
+                        height: 1.12,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Salon BarberBook • Conakry • Ouvert',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: isDesktop ? 15 : 13,
+                        color: const Color(0xFFE2E8F2),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _goldPillButton(
+                          label: 'Prendre rendez-vous',
+                          icon: Icons.arrow_forward_rounded,
+                          onTap: () => _showAction(
+                            'Ouverture du parcours de réservation',
+                          ),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isDesktop ? 22 : 18,
+                            vertical: isDesktop ? 13 : 11,
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () =>
+                              _showAction('Navigation vers Créer un compte'),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 4),
+                            child: Text(
+                              'Créer un compte',
+                              style: TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: _gold,
+                                decoration: TextDecoration.underline,
+                                decorationColor: _gold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickAccess(bool isDesktop) {
+    final items = [
+      (Icons.content_cut_rounded, 'Prestations'),
+      (Icons.groups_rounded, 'Coiffeurs'),
+      (Icons.calendar_month_rounded, 'Réserver'),
+      (Icons.location_on_rounded, 'Le salon'),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Accès rapides',
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: List.generate(items.length, (i) {
+            final (icon, label) = items[i];
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: i == items.length - 1 ? 0 : 12),
+                child: InkWell(
+                  onTap: () => _showAction('Accès rapide : $label'),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      vertical: isDesktop ? 18 : 14,
+                      horizontal: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: _cardBorder),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF142847), Color(0xFF0C1A31)],
+                      ),
+                    ),
+                    child: isDesktop
+                        ? Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(icon, color: _gold, size: 24),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  label,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(icon, color: _gold, size: 24),
+                              const SizedBox(height: 8),
+                              Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPrestationsSection(
+    double screenWidth,
+    bool isDesktop,
+    bool isTablet,
+  ) {
+    final bool useGrid = isDesktop || isTablet;
+    final double mobileCardWidth = math.min(screenWidth - 48, 318.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeader(
+          title: 'Prestations populaires',
+          onSeeAll: () => _showAction('Catalogue complet des prestations'),
+        ),
+        const SizedBox(height: 12),
+        if (useGrid)
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _prestations.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              mainAxisExtent: isDesktop ? 132 : 124,
+            ),
+            itemBuilder: (_, index) =>
+                _buildPrestationCard(_prestations[index]),
+          )
+        else
+          SizedBox(
+            height: 124,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _prestations.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (_, index) => SizedBox(
+                width: mobileCardWidth,
+                child: _buildPrestationCard(_prestations[index]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPrestationCard(_PrestationItem item) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: _cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _cardBorder),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: 90,
+              height: double.infinity,
+              child: Image.network(
+                item.imageUrl,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
+                  return Container(
+                    color: const Color(0xFF132542),
+                    alignment: Alignment.center,
+                    child: const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: _gold,
+                      ),
+                    ),
+                  );
+                },
+                errorBuilder: (_, _, _) => Container(
+                  color: const Color(0xFF132542),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.content_cut_rounded,
+                    color: _gold,
+                    size: 28,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 14,
+                          color: _gold,
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            item.duration,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12.5,
+                              color: _textMuted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          item.priceGnf,
+                          style: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: _gold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _goldPillButton(
+                      label: 'Réserver',
+                      icon: Icons.chevron_right_rounded,
+                      fontSize: 11.5,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6,
+                      ),
+                      onTap: () => _showAction(
+                        'Réservation : ${item.name} (${item.priceGnf})',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCoiffeursSection(bool isDesktop, bool isTablet) {
+    final double avatarSize = isDesktop ? 82 : (isTablet ? 72 : 62);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeader(
+          title: 'Nos coiffeurs',
+          onSeeAll: () => _showAction('Annuaire complet des coiffeurs'),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: List.generate(_coiffeurs.length, (i) {
+            final barber = _coiffeurs[i];
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  right: i == _coiffeurs.length - 1 ? 0 : (isDesktop ? 16 : 10),
+                ),
+                child: InkWell(
+                  onTap: () => _showAction('Profil : ${barber.name}'),
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      vertical: isDesktop ? 20 : 14,
+                      horizontal: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _cardBg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: _cardBorder),
+                    ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: avatarSize,
+                          height: avatarSize,
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [
+                                Color(0xFFFBE08A),
+                                Color(0xFFD7AE68),
+                                Color(0xFFB58024),
+                              ],
+                            ),
+                          ),
+                          child: ClipOval(
+                            child: Image.network(
+                              barber.imageUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Container(
+                                color: const Color(0xFF152946),
+                                alignment: Alignment.center,
+                                child: const Icon(
+                                  Icons.person_rounded,
+                                  color: _gold,
+                                  size: 30,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          barber.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: isDesktop ? 14.5 : 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          barber.role,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: isDesktop ? 12.5 : 10.5,
+                            fontWeight: barber.isOwner
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: barber.isOwner ? _gold : _textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionHeader({
+    required String title,
+    required VoidCallback onSeeAll,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(
+          child: Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ),
+        InkWell(
+          onTap: onSeeAll,
+          borderRadius: BorderRadius.circular(8),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Voir tout',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: _gold,
+                  decoration: TextDecoration.underline,
+                  decorationColor: _gold,
+                ),
+              ),
+              SizedBox(width: 2),
+              Icon(Icons.chevron_right_rounded, color: _gold, size: 18),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _goldPillButton({
+    required String label,
+    required VoidCallback onTap,
+    IconData? icon,
+    double fontSize = 13,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+      horizontal: 16,
+      vertical: 10,
+    ),
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Ink(
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFAE08A), Color(0xFFF1BE43), Color(0xFFD4931E)],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _gold.withValues(alpha: 0.30),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF0A1526),
+                ),
+              ),
+              if (icon != null) ...[
+                const SizedBox(width: 4),
+                Icon(icon, size: fontSize + 3, color: const Color(0xFF0A1526)),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNavBar() {
+    return SizedBox(
+      height: 78,
+      width: double.infinity,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            height: 64,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFF071325),
+              border: Border(
+                top: BorderSide(color: _goldBorder.withValues(alpha: 0.45)),
+              ),
+            ),
+            child: Row(
+              children: [
+                _bottomNavItem(Icons.home_rounded, 'Accueil', 0),
+                _bottomNavItem(Icons.content_cut_rounded, 'Prestations', 1),
+                const SizedBox(width: 68),
+                _bottomNavItem(Icons.groups_rounded, 'Coiffeurs', 2),
+                _bottomNavItem(Icons.person_outline_rounded, 'Compte', 3),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 0,
+            child: GestureDetector(
+              onTap: () => _showAction('Nouvelle réservation rapide'),
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFFFF1BD),
+                    width: 1.5,
+                  ),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFFAE08A),
+                      Color(0xFFF1BE43),
+                      Color(0xFFD4931E),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _gold.withValues(alpha: 0.45),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.edit_calendar_rounded,
+                  color: Color(0xFF0A1526),
+                  size: 26,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bottomNavItem(IconData icon, String label, int index) {
+    final bool active = _selectedIndex == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          setState(() => _selectedIndex = index);
+          if (index != 0) _showAction('Section : $label');
+        },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 22, color: active ? _gold : _textMuted),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 10.5,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: active ? _gold : _textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

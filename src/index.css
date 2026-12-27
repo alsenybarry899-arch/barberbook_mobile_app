@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --color-navy-950: #06101F;
+  --color-navy-900: #0C1A30;
+  --color-navy-800: #14243B;
+  --color-gold-400: #F4CC63;
+  --color-gold-500: #D7AE68;
+  --color-gold-600: #B9872F;
+  --color-surface-light: #F5F6F8;
+  --color-ink-dark: #202938;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #050C17;
+    color: #FFFFFF;
+  }
+}
+
+.font-brand {
+  font-family: var(--font-serif);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars inside phone preview while keeping scroll functional */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes toastSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-toast-in {
+  animation: toastSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

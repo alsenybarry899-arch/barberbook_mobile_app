@@ -1,0 +1,1594 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/storage/token_storage.dart';
+import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/decorations/barber_gold_waves.dart';
+import '../../../../core/widgets/feedback/app_snackbar.dart';
+import '../../data/models/coiffeur_model.dart';
+import '../../data/repositories/coiffeurs_repository.dart';
+
+class CoiffeursPage extends StatefulWidget {
+  const CoiffeursPage({super.key});
+
+  @override
+  State<CoiffeursPage> createState() => _CoiffeursPageState();
+}
+
+class _CoiffeursPageState extends State<CoiffeursPage> {
+  final CoiffeursRepository _repository = CoiffeursRepository();
+  final TokenStorage _tokenStorage = TokenStorage();
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+
+  Timer? _debounce;
+  List<CoiffeurModel> _coiffeurs = const [];
+  bool _estChargement = true;
+  bool _estConnecte = false;
+  String? _erreur;
+  String _filtreActif = 'tous';
+  String _triActif = 'default';
+
+  static const _filtres = <Map<String, String>>[
+    {'id': 'tous', 'label': 'Tous'},
+    {'id': 'responsable', 'label': 'Responsable'},
+    {'id': 'coupe', 'label': 'Coupe & Fade'},
+    {'id': 'barbe', 'label': 'Barbe & Soins'},
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _initialiser();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initialiser() async {
+    final connecte = await _tokenStorage.hasToken();
+    if (!mounted) return;
+    setState(() => _estConnecte = connecte);
+    await _chargerCoiffeurs();
+  }
+
+  Future<void> _chargerCoiffeurs() async {
+    setState(() {
+      _estChargement = true;
+      _erreur = null;
+    });
+
+    try {
+      final resultats = await _repository.recupererCoiffeurs(
+        filtre: _filtreActif,
+        recherche: _searchController.text,
+        tri: _triActif,
+      );
+      if (!mounted) return;
+      setState(() {
+        _coiffeurs = resultats;
+        _estChargement = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _erreur = e.toString();
+        _estChargement = false;
+      });
+    }
+  }
+
+  void _onRechercheChanged(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), _chargerCoiffeurs);
+    setState(() {});
+  }
+
+  void _allerAccueil() {
+    context.go(_estConnecte ? '/espace-client' : '/accueil');
+  }
+
+  void _allerCompte() {
+    context.go(_estConnecte ? '/profil' : '/connexion');
+  }
+
+  void _ouvrirTri() {
+    const options = <Map<String, String>>[
+      {'id': 'default', 'label': 'Ordre par défaut'},
+      {'id': 'note_desc', 'label': 'Mieux notés'},
+      {'id': 'experience_desc', 'label': "Plus d'expérience"},
+      {'id': 'disponibles', 'label': 'Disponibles maintenant'},
+    ];
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withValues(alpha: 0.60),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0E1E36),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: const Color(0xFFD7AE68).withValues(alpha: 0.55),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Trier les coiffeurs',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFF4C852),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Color(0xFFC4D0E2),
+                        size: 20,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ...options.map((opt) {
+                  final actif = _triActif == opt['id'];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Material(
+                        color: actif
+                            ? const Color(0xFFD7AE68)
+                            : const Color(0xFF081325),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            Navigator.of(dialogContext).pop();
+                            setState(() => _triActif = opt['id']!);
+                            AppSnackBar.show(
+                              context: context,
+                              message: 'Tri appliqué : ${opt['label']}',
+                              type: SnackBarType.success,
+                            );
+                            _chargerCoiffeurs();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            child: Text(
+                              opt['label']!,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: actif
+                                    ? const Color(0xFF0A1526)
+                                    : const Color(0xFFE2E8F2),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _ouvrirFicheCoiffeur(CoiffeurModel coiffeur) {
+    String? creneauChoisi = coiffeur.prochainsCreneaux.isNotEmpty
+        ? coiffeur.prochainsCreneaux.first
+        : null;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withValues(alpha: 0.65),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE6ECF5)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.28),
+                    blurRadius: 24,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: 204,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (coiffeur.photoUrl != null &&
+                                coiffeur.photoUrl!.isNotEmpty)
+                              Image.network(
+                                coiffeur.photoUrl!,
+                                fit: BoxFit.cover,
+                                alignment: Alignment.topCenter,
+                                errorBuilder: (_, _, _) => _avatarFallback(),
+                              )
+                            else
+                              _avatarFallback(),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.transparent,
+                                    const Color(
+                                      0xFF061326,
+                                    ).withValues(alpha: 0.85),
+                                  ],
+                                  stops: const [0.45, 1],
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 12,
+                              right: 12,
+                              child: Material(
+                                color: const Color(
+                                  0xFF061326,
+                                ).withValues(alpha: 0.80),
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () =>
+                                      Navigator.of(dialogContext).pop(),
+                                  child: const SizedBox(
+                                    width: 34,
+                                    height: 34,
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      color: Colors.white,
+                                      size: 18,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 16,
+                              right: 16,
+                              bottom: 12,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          coiffeur.nomComplet,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 19,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                      if (coiffeur.estResponsable) ...[
+                                        const SizedBox(width: 6),
+                                        const Icon(
+                                          Icons.verified_rounded,
+                                          color: Color(0xFFF4C852),
+                                          size: 18,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${coiffeur.roleLibelle} · ${coiffeur.experienceFormatee}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFDCE5F2),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.star_rounded,
+                                      size: 16,
+                                      color: Color(0xFFE5A923),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      coiffeur.noteFormatee,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF0E1E36),
+                                      ),
+                                    ),
+                                    if (coiffeur.nombreAvis > 0) ...[
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '(${coiffeur.nombreAvis} avis)',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const Text(
+                                  '·',
+                                  style: TextStyle(color: Color(0xFFCBD5E1)),
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.location_on_outlined,
+                                      size: 15,
+                                      color: Color(0xFFD99B26),
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      '${coiffeur.salon.nom}, ${coiffeur.salon.ville}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF475569),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              coiffeur.biographie,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF334155),
+                                height: 1.48,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            const Divider(color: Color(0xFFEDF1F7), height: 1),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Spécialités maîtrisées',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF64748B),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              coiffeur.competences.join(' · '),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF0E1E36),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            const Divider(color: Color(0xFFEDF1F7), height: 1),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.schedule_rounded,
+                                  size: 15,
+                                  color: Color(0xFFD99B26),
+                                ),
+                                const SizedBox(width: 6),
+                                const Expanded(
+                                  child: Text(
+                                    'Prochains créneaux',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF0E1E36),
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  coiffeur.disponibleAujourdHui
+                                      ? 'Disponible'
+                                      : 'Sur créneau',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: coiffeur.disponibleAujourdHui
+                                        ? const Color(0xFF146C38)
+                                        : const Color(0xFF9A5B13),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: coiffeur.prochainsCreneaux.map((slot) {
+                                final actif = creneauChoisi == slot;
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(10),
+                                  onTap: () => setDialogState(
+                                    () => creneauChoisi = slot,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: actif
+                                          ? const Color(0xFF0B1930)
+                                          : const Color(0xFFF5F6F8),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: actif
+                                            ? const Color(0xFFD7AE68)
+                                            : const Color(0xFFE2E8F0),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      slot,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: actif
+                                            ? const Color(0xFFF4C852)
+                                            : const Color(0xFF1E293B),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                            const SizedBox(height: 18),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 46,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Color(0xFFFCE28D),
+                                      Color(0xFFF2BE42),
+                                      Color(0xFFD4931E),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(999),
+                                    onTap: () {
+                                      Navigator.of(dialogContext).pop();
+                                      AppSnackBar.show(
+                                        context: this.context,
+                                        message: creneauChoisi != null
+                                            ? 'Créneau $creneauChoisi sélectionné avec ${coiffeur.nomComplet}.'
+                                            : 'Coiffeur ${coiffeur.nomComplet} sélectionné.',
+                                        type: SnackBarType.success,
+                                      );
+                                    },
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.event_available_outlined,
+                                          size: 18,
+                                          color: Color(0xFF0A1526),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'Réserver avec ${coiffeur.prenom}',
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0A1526),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _ouvrirDemandeRattachement() {
+    if (!_estConnecte) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Connectez-vous pour envoyer une demande de rattachement.',
+        type: SnackBarType.info,
+      );
+      context.go('/connexion');
+      return;
+    }
+
+    if (_coiffeurs.isEmpty) return;
+    final salonId = _coiffeurs.first.salonId;
+    final messageController = TextEditingController();
+    bool envoi = false;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withValues(alpha: 0.65),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE6ECF5)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Demande de rattachement',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0E1E36),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Text(
+                    'Un seul rattachement actif est autorisé à la fois. Le responsable validera votre demande avant activation.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF475569),
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: messageController,
+                    maxLines: 3,
+                    maxLength: 500,
+                    decoration: InputDecoration(
+                      hintText: "Ex. 5 ans d'expérience en dégradé et barbe...",
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFD7AE68)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 44,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0B1930),
+                        foregroundColor: const Color(0xFFF4C852),
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: envoi
+                          ? null
+                          : () async {
+                              setDialogState(() => envoi = true);
+                              try {
+                                await _repository.envoyerDemandeRattachement(
+                                  salonId: salonId,
+                                  message: messageController.text,
+                                );
+                                if (!mounted) return;
+                                // ignore: use_build_context_synchronously
+                                Navigator.of(dialogContext).pop();
+                                AppSnackBar.show(
+                                  context: this.context,
+                                  message:
+                                      'Demande envoyée au responsable du salon.',
+                                  type: SnackBarType.success,
+                                );
+                              } catch (e) {
+                                if (!mounted) return;
+                                setDialogState(() => envoi = false);
+                                AppSnackBar.show(
+                                  context: this.context,
+                                  message: e.toString(),
+                                  type: SnackBarType.error,
+                                );
+                              }
+                            },
+                      icon: const Icon(Icons.send_rounded, size: 17),
+                      label: Text(
+                        envoi ? 'Envoi...' : 'Envoyer la demande',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _avatarFallback() {
+    return Container(
+      color: const Color(0xFFE9EEF5),
+      child: const Center(
+        child: Icon(Icons.person_rounded, size: 40, color: Color(0xFF64748B)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final width = size.width;
+    final height = size.height;
+    if (width < 220 || height < 200) return const SizedBox.shrink();
+
+    final isDesktop = Responsive.isDesktop(width) && width >= height;
+    final isTablet = Responsive.isTablet(width);
+    final dispoCount = _coiffeurs.where((c) => c.disponibleAujourdHui).length;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F6F8),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHero(
+                    isDesktop: isDesktop,
+                    isTablet: isTablet,
+                    total: _coiffeurs.length,
+                    disponibles: dispoCount,
+                  ),
+                  Transform.translate(
+                    offset: const Offset(0, -24),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: isDesktop
+                              ? 1160
+                              : (isTablet ? 700 : double.infinity),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isDesktop ? 32 : (isTablet ? 24 : 16),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildSearchBar(),
+                              const SizedBox(height: 14),
+                              _buildFilterPills(),
+                              const SizedBox(height: 16),
+                              _buildBody(isDesktop: isDesktop),
+                              const SizedBox(height: 18),
+                              _buildJoinCard(),
+                              const SizedBox(height: 24),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (!isDesktop) _buildBottomBar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHero({
+    required bool isDesktop,
+    required bool isTablet,
+    required int total,
+    required int disponibles,
+  }) {
+    return Container(
+      color: const Color(0xFF061326),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/coiffeurs_hero_bg.jpg',
+              fit: BoxFit.cover,
+              alignment: const Alignment(0.75, -0.4),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    const Color(0xFF061326).withValues(alpha: 0.96),
+                    const Color(0xFF061326).withValues(alpha: 0.87),
+                    const Color(0xFF061326).withValues(alpha: 0.25),
+                  ],
+                  stops: const [0.0, 0.48, 1.0],
+                ),
+              ),
+            ),
+          ),
+          Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isDesktop ? 1160 : (isTablet ? 700 : double.infinity),
+              ),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  isDesktop ? 32 : (isTablet ? 24 : 16),
+                  MediaQuery.paddingOf(context).top + 12,
+                  isDesktop ? 32 : (isTablet ? 24 : 16),
+                  isDesktop ? 56 : 46,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    isDesktop ? _buildDesktopHeader() : _buildMobileHeader(),
+                    SizedBox(height: isDesktop ? 28 : 20),
+                    Text(
+                      'Nos maîtres',
+                      style: TextStyle(
+                        fontSize: isDesktop ? 38 : (isTablet ? 32 : 28),
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        height: 1.05,
+                      ),
+                    ),
+                    Text(
+                      'coiffeurs',
+                      style: TextStyle(
+                        fontSize: isDesktop ? 38 : (isTablet ? 32 : 28),
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFF4C852),
+                        height: 1.08,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Choisissez votre expert au Salon BarberBook',
+                      style: TextStyle(
+                        fontSize: isDesktop ? 15 : 12.5,
+                        color: const Color(0xFFDCE5F2),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '$total coiffeurs actifs · $disponibles disponibles · Conakry',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFFC8D4E6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDesktopHeader() {
+    return Row(
+      children: [
+        GestureDetector(
+          onTap: _allerAccueil,
+          child: Image.asset(
+            'assets/logos/barberbook_logo.png',
+            height: 44,
+            fit: BoxFit.contain,
+          ),
+        ),
+        const Spacer(),
+        _topNavLink('Accueil', false, _allerAccueil),
+        const SizedBox(width: 24),
+        _topNavLink('Prestations', false, () => context.push('/prestations')),
+        const SizedBox(width: 24),
+        _topNavLink('Coiffeurs', true, () {}),
+        const SizedBox(width: 24),
+        _topNavLink('Compte', false, _allerCompte),
+        const Spacer(),
+        IconButton(
+          onPressed: _ouvrirTri,
+          icon: const Icon(Icons.tune_rounded, color: Colors.white),
+        ),
+        const SizedBox(width: 8),
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFF1BE43),
+            foregroundColor: const Color(0xFF0A1526),
+            shape: const StadiumBorder(),
+          ),
+          onPressed: () => AppSnackBar.show(
+            context: context,
+            message: 'Choisissez un coiffeur pour démarrer la réservation.',
+            type: SnackBarType.info,
+          ),
+          icon: const Icon(Icons.calendar_today_rounded, size: 16),
+          label: const Text(
+            'Réserver',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _topNavLink(String label, bool actif, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: actif ? FontWeight.w700 : FontWeight.w500,
+          color: actif ? const Color(0xFFF4C852) : const Color(0xFFC8D4E6),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileHeader() {
+    return Row(
+      children: [
+        Material(
+          color: const Color(0xFF09182E).withValues(alpha: 0.85),
+          shape: CircleBorder(
+            side: BorderSide(
+              color: const Color(0xFF7288A8).withValues(alpha: 0.7),
+            ),
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                _allerAccueil();
+              }
+            },
+            child: const SizedBox(
+              width: 40,
+              height: 40,
+              child: Icon(
+                Icons.arrow_back_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+            ),
+          ),
+        ),
+        const Spacer(),
+        GestureDetector(
+          onTap: _allerAccueil,
+          child: Image.asset(
+            'assets/logos/barberbook_logo.png',
+            height: 40,
+            fit: BoxFit.contain,
+          ),
+        ),
+        const Spacer(),
+        IconButton(
+          onPressed: () => _searchFocusNode.requestFocus(),
+          icon: const Icon(Icons.search_rounded, color: Colors.white, size: 22),
+        ),
+        IconButton(
+          onPressed: _ouvrirTri,
+          icon: const Icon(Icons.tune_rounded, color: Colors.white, size: 22),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0xFFE6ECF5)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF061326).withValues(alpha: 0.12),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.search_rounded, color: Color(0xFF14243B), size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              onChanged: _onRechercheChanged,
+              decoration: const InputDecoration(
+                hintText: 'Rechercher un coiffeur ou une spécialité...',
+                border: InputBorder.none,
+                isDense: true,
+              ),
+            ),
+          ),
+          if (_searchController.text.isNotEmpty)
+            IconButton(
+              onPressed: () {
+                _searchController.clear();
+                _chargerCoiffeurs();
+              },
+              icon: const Icon(Icons.close_rounded, size: 18),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterPills() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: _filtres.map((filtre) {
+          final actif = _filtreActif == filtre['id'];
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () {
+                setState(() => _filtreActif = filtre['id']!);
+                _chargerCoiffeurs();
+              },
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: actif ? null : const Color(0xFF0B1930),
+                  gradient: actif
+                      ? const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0xFFFCE28D),
+                            Color(0xFFF2BE42),
+                            Color(0xFFD4931E),
+                          ],
+                        )
+                      : null,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  filtre['label']!,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: actif ? const Color(0xFF0A1526) : Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildBody({required bool isDesktop}) {
+    if (_estChargement) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 40),
+        child: Center(
+          child: CircularProgressIndicator(color: Color(0xFFD4931E)),
+        ),
+      );
+    }
+
+    if (_erreur != null) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE6ECF5)),
+        ),
+        child: Column(
+          children: [
+            const Text(
+              'Impossible de charger les coiffeurs',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0E1E36),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _erreur!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: _chargerCoiffeurs,
+              child: const Text('Réessayer'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_coiffeurs.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE6ECF5)),
+        ),
+        child: Column(
+          children: [
+            const Text(
+              'Aucun coiffeur trouvé',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0E1E36),
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Essayez un autre nom ou réinitialisez vos filtres.',
+              style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0B1930),
+                foregroundColor: const Color(0xFFF4C852),
+              ),
+              onPressed: () {
+                _searchController.clear();
+                setState(() {
+                  _filtreActif = 'tous';
+                  _triActif = 'default';
+                });
+                _chargerCoiffeurs();
+              },
+              child: const Text('Tout afficher'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (isDesktop) {
+      return GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: _coiffeurs.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 14,
+          mainAxisSpacing: 14,
+          mainAxisExtent: 164,
+        ),
+        itemBuilder: (_, index) => _buildCoiffeurCard(_coiffeurs[index]),
+      );
+    }
+
+    return Column(
+      children: _coiffeurs
+          .map(
+            (coiffeur) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildCoiffeurCard(coiffeur),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Widget _buildCoiffeurCard(CoiffeurModel coiffeur) {
+    final prochain = coiffeur.prochainsCreneaux.isNotEmpty
+        ? coiffeur.prochainsCreneaux.first
+        : '09:30';
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _ouvrirFicheCoiffeur(coiffeur),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE6ECF5)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0E1F3A).withValues(alpha: 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 82,
+                      height: 82,
+                      child:
+                          coiffeur.photoUrl != null &&
+                              coiffeur.photoUrl!.isNotEmpty
+                          ? Image.network(
+                              coiffeur.photoUrl!,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              errorBuilder: (_, _, _) => _avatarFallback(),
+                            )
+                          : _avatarFallback(),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                coiffeur.nomComplet,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0E1E36),
+                                ),
+                              ),
+                            ),
+                            if (coiffeur.estResponsable) ...[
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.verified_rounded,
+                                size: 16,
+                                color: Color(0xFFD99B26),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Icon(
+                              coiffeur.estResponsable
+                                  ? Icons.shield_outlined
+                                  : Icons.content_cut_rounded,
+                              size: 13,
+                              color: const Color(0xFFD99B26),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                coiffeur.roleLibelle,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF475569),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          coiffeur.specialite,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 15,
+                              color: Color(0xFFE5A923),
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              coiffeur.noteFormatee,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF0E1E36),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Text(
+                              '·',
+                              style: TextStyle(color: Color(0xFFCBD5E1)),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                coiffeur.experienceFormatee,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: Color(0xFF475569),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFFCE28D), Color(0xFFF2BE42)],
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: Color(0xFF0A1526),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              const Divider(color: Color(0xFFEDF1F7), height: 1),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      coiffeur.disponibleAujourdHui
+                          ? 'Disponible · Prochain créneau $prochain'
+                          : 'Prochain créneau · $prochain',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: coiffeur.disponibleAujourdHui
+                            ? const Color(0xFF146C38)
+                            : const Color(0xFF9A5B13),
+                      ),
+                    ),
+                  ),
+                  if (coiffeur.competences.isNotEmpty)
+                    Text(
+                      coiffeur.competences.first,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildJoinCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF061326),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFFD7AE68).withValues(alpha: 0.55),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: const Color(0xFF13284A),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: const Color(0xFFD7AE68).withValues(alpha: 0.5),
+              ),
+            ),
+            child: const Icon(
+              Icons.person_add_alt_1_rounded,
+              color: Color(0xFFF4C852),
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Vous êtes coiffeur professionnel ?',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Envoyez une demande spontanée de rattachement au salon.',
+                  style: TextStyle(fontSize: 11.5, color: Color(0xFFC8D4E6)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFF1BE43),
+              foregroundColor: const Color(0xFF0A1526),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            ),
+            onPressed: _ouvrirDemandeRattachement,
+            child: const Text(
+              'Postuler',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomBar() {
+    return SizedBox(
+      height: 76,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          Container(
+            height: 64,
+            decoration: BoxDecoration(
+              color: const Color(0xFF071325),
+              border: Border(
+                top: BorderSide(
+                  color: const Color(0xFFD7AE68).withValues(alpha: 0.40),
+                ),
+              ),
+            ),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: BarberBottomBarCornerWaves()),
+                Row(
+                  children: [
+                    _bottomItem(
+                      Icons.home_rounded,
+                      'Accueil',
+                      false,
+                      _allerAccueil,
+                    ),
+                    _bottomItem(
+                      Icons.content_cut_rounded,
+                      'Prestations',
+                      false,
+                      () => context.push('/prestations'),
+                    ),
+                    const Expanded(child: SizedBox()),
+                    _bottomItem(Icons.groups_rounded, 'Coiffeurs', true, () {}),
+                    _bottomItem(
+                      Icons.person_rounded,
+                      'Compte',
+                      false,
+                      _allerCompte,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 0,
+            child: GestureDetector(
+              onTap: () => AppSnackBar.show(
+                context: context,
+                message: 'Choisissez un coiffeur pour réserver.',
+                type: SnackBarType.info,
+              ),
+              child: Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFFFF1BD),
+                    width: 1.5,
+                  ),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFFAE08A),
+                      Color(0xFFF1BE43),
+                      Color(0xFFD4931E),
+                    ],
+                  ),
+                ),
+                child: const Icon(
+                  Icons.event_available_rounded,
+                  color: Color(0xFF0A1526),
+                  size: 24,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bottomItem(
+    IconData icon,
+    String label,
+    bool actif,
+    VoidCallback onTap,
+  ) {
+    final color = actif ? const Color(0xFFF4C852) : const Color(0xFFC4D0E2);
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 21, color: color),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: actif ? FontWeight.w700 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

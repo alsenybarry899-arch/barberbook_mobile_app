@@ -1,0 +1,1210 @@
+﻿**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261225105526
+Nom d'utilisateur : SCORPION-GHOST\ALSENY BARRY
+Utilisateur runAs :  SCORPION-GHOST\ALSENY BARRY
+Nom de la configuration : 
+Ordinateur : SCORPION-GHOST (Microsoft Windows NT 10.0.26100.0)
+Application hôte : C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -noexit -command try { . "c:\Users\ALSENY BARRY\AppData\Local\Programs\Microsoft VS Code\5333c1dd67\resources\app\out\vs\workbench\contrib\terminal\common\scripts\shellIntegration.ps1" } catch {}
+ID de processus : 9436
+PSVersion: 5.1.26100.8737
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.8737
+BuildVersion: 10.0.26100.8737
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+
+============================================================
+AUDIT BACKEND BARBERBOOK
+============================================================
+
+============================================================
+1. ENVIRONNEMENT
+============================================================
+
+
+
+
+============================================================
+2. STRUCTURE DU BACKEND
+============================================================
+
+Name                                          Length LastWriteTime
+----                                          ------ -------------
+.agents                                              07/12/2026 20:19:21
+.backup-config-centralisation-20261210-151817        10/12/2026 15:18:17
+.backup-cors-20261210-154934                         10/12/2026 15:49:34
+.backup-http-exception-filter-20261211-090827        11/12/2026 09:08:27
+.backup-response-interceptor-20261211-085734         11/12/2026 08:57:35
+.backup-validation-config-20261210-152554            10/12/2026 15:25:54
+.claude                                              07/12/2026 20:18:49
+.windsurf                                            07/12/2026 20:18:49
+dist                                                 23/12/2026 19:28:49
+node_modules                                         10/12/2026 15:00:48
+prisma                                               21/12/2026 00:25:28
+src                                                  11/12/2026 12:09:54
+test                                                 06/12/2026 21:06:48
+.env                                          1182   20/12/2026 21:29:34
+.env.example                                  333    10/12/2026 18:28:52
+.gitattributes                                20     06/12/2026 21:06:48
+.gitignore                                    93     07/12/2026 20:18:49
+.oxlintrc.json                                216    06/12/2026 21:06:48
+.prettierrc                                   56     06/12/2026 21:06:48
+AGENTS.md                                     5688   06/12/2026 21:06:48
+nest-cli.json                                 179    06/12/2026 21:06:48
+package-lock.json                             311089 12/12/2026 16:42:37
+package.json                                  2277   12/12/2026 16:42:37
+prisma7.config.ts                             405    09/12/2026 00:04:12
+README.md                                     7583   06/12/2026 21:06:48
+skills-lock.json                              2672   07/12/2026 20:19:34
+tsconfig.build.json                           178    06/12/2026 21:06:48
+tsconfig.build.tsbuildinfo                    205581 23/12/2026 19:28:55
+tsconfig.json                                 624    06/12/2026 21:06:48
+vitest.config.e2e.ts                          212    06/12/2026 21:06:48
+vitest.config.ts                              361    06/12/2026 21:06:48
+
+
+
+============================================================
+3. FICHIERS TYPESCRIPT ET PRISMA
+============================================================
+
+FullName
+--------
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-config-centralisation-20261210-151817\src...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-config-centralisation-20261210-151817\src...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-config-centralisation-20261210-151817\src...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-config-centralisation-20261210-151817\src...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-cors-20261210-154934\app.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-cors-20261210-154934\configuration.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-cors-20261210-154934\main.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-http-exception-filter-20261211-090827\htt...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-response-interceptor-20261211-085734\resp...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-validation-config-20261210-152554\app.mod...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-validation-config-20261210-152554\configu...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\prisma\schema.prisma
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\prisma\seed-coiffeurs.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\prisma\seed.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\common\filters\http-exception.filter.spec.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\common\filters\http-exception.filter.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\common\interceptors\response.interceptor.spec.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\common\interceptors\response.interceptor.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\config\configuration.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\class.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespaceBrow...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Avis.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DemandeRattachementCo...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Disponibilite.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DocumentJustificatifS...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DossierVerificationSa...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Favori.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Historique.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Indisponibilite.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\InvitationCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\JournalAudit.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Notification.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Paiement.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Prestation.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\ProfilCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Reservation.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Role.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Salon.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\TacheCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Utilisateur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\UtilisateurRole.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\VerificationOTP.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\browser.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\client.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\commonInputTypes.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\enums.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\dto\connexion.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\dto\inscription.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\guards\jwt-auth.guar...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\interfaces\jwt-paylo...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\strategies\jwt.strat...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\strategies\jwt.strat...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\auth.controller.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\auth.service.spec.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\auth.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\authentification.mod...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\jwt.constants.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\authentification\jwt.integration.spec.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\coiffeurs\dto\activer-profil-responsa...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\coiffeurs\dto\create-demande-rattache...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\coiffeurs\dto\query-coiffeurs.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\coiffeurs\coiffeurs.controller.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\coiffeurs\coiffeurs.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\coiffeurs\coiffeurs.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\disponibilites\dto\create-indisponibi...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\disponibilites\dto\query-creneaux.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\disponibilites\dto\update-horaires.dt...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\disponibilites\disponibilites.control...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\disponibilites\disponibilites.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\disponibilites\disponibilites.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\otp\dto\demander-otp.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\otp\dto\verifier-otp.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\otp\otp.controller.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\otp\otp.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\otp\otp.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\prestations\dto\create-prestation.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\prestations\dto\query-prestations.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\prestations\dto\update-prestation.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\prestations\prestations.controller.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\prestations\prestations.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\prestations\prestations.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\rattachements\dto\accepter-invitation...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\rattachements\dto\decision-demande.dt...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\rattachements\dto\demande-rattachemen...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\rattachements\dto\inviter-coiffeur.dt...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\rattachements\rattachements.controlle...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\rattachements\rattachements.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\rattachements\rattachements.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\reservations\dto\annuler-reservation....
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\reservations\dto\create-reservation.d...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\reservations\dto\update-statut-reserv...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\reservations\reservations.controller.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\reservations\reservations.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\reservations\reservations.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\roles\decorators\roles.decorator.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\roles\guards\roles.guard.spec.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\roles\guards\roles.guard.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\roles\role.utils.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\roles\roles.controller.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\roles\roles.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\roles\roles.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\taches\dto\changer-statut-tache.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\taches\dto\creer-tache.dto.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\taches\taches.controller.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\taches\taches.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\taches\taches.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\utilisateurs\dto\__tests__\pagination...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\utilisateurs\dto\pagination-utilisate...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\utilisateurs\utilisateurs.controller....
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\utilisateurs\utilisateurs.controller.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\utilisateurs\utilisateurs.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\utilisateurs\utilisateurs.service.spe...
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\modules\utilisateurs\utilisateurs.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\prisma\prisma.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\prisma\prisma.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\app.controller.spec.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\app.controller.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\app.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\app.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\main.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\test\app.e2e-spec.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\prisma7.config.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\vitest.config.e2e.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\vitest.config.ts
+
+============================================================
+4. PACKAGE.JSON
+============================================================
+{
+  "name": "barberbook_backend",
+  "version": "0.0.1",
+  "description": "",
+  "author": "",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "nest build",
+    "deploy": "nest deploy",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:debug": "nest start --debug --watch",
+    "start:prod": "node dist/main",
+    "lint": "oxlint --type-aware src/ test/",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage",
+    "test:debug": "vitest --inspect-brk --no-file-parallelism",
+    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.0.1",
+    "@nestjs/config": "^12.1.1",
+    "@nestjs/core": "^12.0.1",
+    "@nestjs/jwt": "^12.0.5",
+    "@nestjs/observe": "^0.3.0",
+    "@nestjs/passport": "^12.0.2",
+    "@nestjs/platform-express": "^12.0.1",
+    "@nestjs/swagger": "^12.1.3",
+    "@nestjs/throttler": "^6.8.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcrypt": "^6.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "dotenv": "^18.0.10",
+    "helmet": "^8.3.0",
+    "joi": "^18.3.2",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.1",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.0",
+    "@nestjs/mau": "^0.2.6",
+    "@nestjs/schematics": "^12.0.0",
+    "@nestjs/testing": "^12.0.1",
+    "@types/bcrypt": "^6.0.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "@types/passport-jwt": "^4.0.2",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.0.0",
+    "@vitest/coverage-v8": "^4.1.2",
+    "oxlint": "^1.58.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "prettier": "^3.4.2",
+    "prisma": "^7.10.1",
+    "source-map-support": "^0.5.21",
+    "supertest": "^7.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.2"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
+  }
+}
+
+============================================================
+5. CONFIGURATION TYPESCRIPT
+============================================================
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "resolvePackageJsonExports": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "declaration": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2023",
+    "sourceMap": true,
+    "outDir": "./dist",
+    "rootDir": ".",
+    "incremental": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "types": ["vitest/globals", "node"]
+  }
+}
+
+============================================================
+6. SCHEMA PRISMA
+============================================================
+// BarberBook â€” SchÃ©ma Prisma cible du MVP
+// Prisma 7 : l'URL de connexion est configurÃ©e dans prisma.config.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum StatutReservation {
+  EN_ATTENTE
+  CONFIRMEE
+  REFUSEE
+  EN_COURS
+  TERMINEE
+  ANNULEE
+  ABSENT
+}
+
+enum ModePaiement {
+  SUR_PLACE
+}
+
+enum MethodePaiement {
+  ESPECES
+  ORANGE_MONEY
+  MTN_MOBILE_MONEY
+}
+
+enum StatutPaiement {
+  EN_ATTENTE
+  REUSSI
+  ECHOUE
+  REMBOURSE
+}
+
+enum StatutAvis {
+  EN_ATTENTE
+  PUBLIE
+  MASQUE
+  REJETE
+}
+
+enum TypeNotification {
+  NOUVELLE_RESERVATION
+  RESERVATION_CONFIRMEE
+  RESERVATION_ANNULEE
+  RAPPEL_RENDEZ_VOUS
+  PAIEMENT_CONFIRME
+  PAIEMENT_ENREGISTRE_PAR_COIFFEUR
+  NOUVEL_AVIS
+  MODIFICATION_RESERVATION
+  INVITATION_COIFFEUR_RECUE
+  INVITATION_COIFFEUR_ACCEPTEE
+  INVITATION_COIFFEUR_REFUSEE
+  DEMANDE_RATTACHEMENT_RECUE
+  DEMANDE_RATTACHEMENT_ACCEPTEE
+  DEMANDE_RATTACHEMENT_REFUSEE
+  INFORMATION_GENERALE
+}
+
+enum TypeHistorique {
+  RESERVATION_CREEE
+  RESERVATION_CONFIRMEE
+  RESERVATION_MODIFIEE
+  RESERVATION_ANNULEE
+  PRESTATION_TERMINEE
+  PAIEMENT_EFFECTUE
+  PAIEMENT_REMBOURSE
+  AVIS_PUBLIE
+  COMPTE_MODIFIE
+  INVITATION_COIFFEUR_CREEE
+  INVITATION_COIFFEUR_ACCEPTEE
+  INVITATION_COIFFEUR_REFUSEE
+  RATTACHEMENT_DEMANDE
+  RATTACHEMENT_CONFIRME
+  RATTACHEMENT_REFUSE
+  DOSSIER_SALON_MODIFIE
+  DOCUMENT_SALON_TRANSMIS
+}
+
+enum MotifVerificationOTP {
+  RESERVATION
+  DEMANDE_RATTACHEMENT
+  ACCEPTATION_INVITATION
+  DECLARATION_SALON
+}
+
+enum StatutInvitationCoiffeur {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+  EXPIREE
+  ANNULEE
+  CONFIRMEE
+}
+
+enum StatutDemandeRattachement {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+  ANNULEE
+  EXPIREE
+}
+
+enum StatutVerification {
+  NON_SOUMIS
+  A_VERIFIER
+  VALIDE
+  REFUSE
+}
+
+enum CategorieDocumentSalon {
+  IDENTITE_RESPONSABLE
+  FACTURE_ELECTRICITE
+  PHOTO_SALON
+}
+
+enum StatutDocumentSalon {
+  TRANSMIS
+  ACCEPTE
+  REFUSE
+  REMPLACE
+}
+
+// ============================================================
+// UTILISATEURS ET ROLES
+// ============================================================
+
+model Utilisateur {
+  id String @id @default(uuid()) @db.Uuid
+
+  nom    String @db.VarChar(100)
+  prenom String @db.VarChar(100)
+
+  adresse_email String? @unique @db.VarChar(255)
+  telephone     String  @unique @db.VarChar(20)
+
+  mot_de_passe_hash String @db.VarChar(255)
+  photo_url         String? @db.VarChar(500)
+
+  est_actif      Boolean @default(true)
+  version_jeton  Int     @default(0)
+  email_verifie  Boolean @default(false)
+  telephone_verifie Boolean @default(false)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  roles                       UtilisateurRole[]
+  reservations                Reservation[]
+  profil_coiffeur             ProfilCoiffeur?
+  salons_responsables         Salon[]                       @relation("ResponsableSalon")
+  avis                        Avis[]
+  notifications               Notification[]
+  favoris                     Favori[]
+  journal_audits              JournalAudit[]
+  historiques                 Historique[]
+  verifications_otp           VerificationOTP[]
+  invitations_envoyees        InvitationCoiffeur[]          @relation("InviteurCoiffeur")
+  invitations_recues          InvitationCoiffeur[]          @relation("DestinataireInvitationCoiffeur")
+  demandes_rattachement       DemandeRattachementCoiffeur[] @relation("DemandeurRattachement")
+  paiements_enregistres       Paiement[]                    @relation("EnregistreurPaiement")
+
+  @@map("utilisateurs")
+  taches_creees TacheCoiffeur[] @relation("CreateurTache")
+}
+
+model Role {
+  id String @id @default(uuid()) @db.Uuid
+
+  code        String  @unique @db.VarChar(50)
+  nom         String  @db.VarChar(100)
+  description String? @db.Text
+  est_systeme  Boolean @default(false)
+  date_creation DateTime @default(now())
+
+  utilisateurs UtilisateurRole[]
+
+  @@map("roles")
+}
+
+model UtilisateurRole {
+  utilisateur_id String @db.Uuid
+  role_id        String @db.Uuid
+  date_attribution DateTime @default(now())
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+  role        Role        @relation(fields: [role_id], references: [id], onDelete: Cascade)
+
+  @@id([utilisateur_id, role_id])
+  @@index([role_id])
+  @@map("utilisateurs_roles")
+}
+
+// ============================================================
+// SALONS ET COIFFEURS
+// ============================================================
+
+model Salon {
+  id String @id @default(uuid()) @db.Uuid
+
+  nom         String  @db.VarChar(150)
+  description String? @db.Text
+  adresse     String  @db.VarChar(255)
+  ville       String  @db.VarChar(100)
+  quartier    String? @db.VarChar(100)
+  telephone   String  @db.VarChar(20)
+  email       String? @db.VarChar(255)
+
+  latitude  Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
+  photo_url String?  @db.VarChar(500)
+
+  // Le salon est inactif jusqu'Ã  la complÃ©tude technique du dossier.
+  est_actif Boolean @default(false)
+
+  responsable_id String @db.Uuid
+  date_creation  DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  responsable Utilisateur @relation("ResponsableSalon", fields: [responsable_id], references: [id], onDelete: Restrict)
+
+  coiffeurs                    ProfilCoiffeur[]
+  prestations                  Prestation[]
+  invitations_coiffeurs        InvitationCoiffeur[]
+  demandes_rattachement        DemandeRattachementCoiffeur[]
+  dossier_verification         DossierVerificationSalon?
+
+  @@index([ville])
+  @@index([responsable_id])
+  @@index([est_actif])
+  @@map("salons")
+  taches TacheCoiffeur[]
+}
+
+model ProfilCoiffeur {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @unique @db.Uuid
+  salon_id       String @db.Uuid
+
+  specialite        String? @db.VarChar(150)
+  biographie        String? @db.Text
+  experience_annees Int     @default(0)
+  est_actif         Boolean @default(true)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Restrict)
+  salon       Salon       @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+
+  reservations     Reservation[]
+  disponibilites   Disponibilite[]
+  indisponibilites Indisponibilite[]
+  avis             Avis[]
+  favoris          Favori[]
+
+  @@index([salon_id])
+  @@map("profils_coiffeurs")
+  taches TacheCoiffeur[]
+}
+
+enum CategoriePrestation {
+  COUPE
+  BARBE
+  SOINS
+}
+
+model Prestation {
+  id       String @id @default(uuid()) @db.Uuid
+  salon_id String @db.Uuid
+
+  nom           String              @db.VarChar(150)
+  sous_titre    String?             @db.VarChar(180)
+  description   String?             @db.Text
+  categorie     CategoriePrestation @default(COUPE)
+  image_url     String?             @db.VarChar(500)
+  // GNF sans fraction monÃ©taire.
+  prix          Decimal             @db.Decimal(14, 0)
+  duree_minutes Int
+  est_actif     Boolean             @default(true)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  salon        Salon         @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+  reservations Reservation[]
+
+  @@index([salon_id])
+  @@index([categorie])
+  @@index([est_actif])
+  @@map("prestations")
+}
+
+// ============================================================
+// RESERVATIONS, DISPONIBILITES ET INDISPONIBILITES
+// ============================================================
+
+model Reservation {
+  id String @id @default(uuid()) @db.Uuid
+
+  client_id     String @db.Uuid
+  coiffeur_id   String @db.Uuid
+  prestation_id String @db.Uuid
+
+  date_reservation DateTime @db.Date
+  heure_debut      DateTime @db.Time(0)
+  heure_fin        DateTime @db.Time(0)
+
+  // Copie immuable du prix au moment de la rÃ©servation.
+  price_snapshot_gnf Decimal @db.Decimal(14, 0)
+
+  statut       StatutReservation @default(EN_ATTENTE)
+  commentaire String?           @db.Text
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  client     Utilisateur    @relation(fields: [client_id], references: [id], onDelete: Restrict)
+  coiffeur   ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Restrict)
+  prestation Prestation     @relation(fields: [prestation_id], references: [id], onDelete: Restrict)
+  paiement   Paiement?
+  avis       Avis?
+
+  @@index([client_id])
+  @@index([coiffeur_id, date_reservation])
+  @@index([prestation_id])
+  @@index([date_reservation])
+  @@index([statut])
+  @@map("reservations")
+}
+
+model Disponibilite {
+  id          String @id @default(uuid()) @db.Uuid
+  coiffeur_id String @db.Uuid
+
+  jour_semaine Int
+  heure_debut  DateTime @db.Time(0)
+  heure_fin    DateTime @db.Time(0)
+  est_actif    Boolean  @default(true)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  coiffeur ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Cascade)
+
+  @@index([coiffeur_id])
+  @@index([jour_semaine])
+  @@map("disponibilites")
+}
+
+model Indisponibilite {
+  id          String @id @default(uuid()) @db.Uuid
+  coiffeur_id String @db.Uuid
+
+  date_debut DateTime
+  date_fin   DateTime
+  motif      String?  @db.VarChar(255)
+  est_actif  Boolean  @default(true)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  coiffeur ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Cascade)
+
+  @@index([coiffeur_id])
+  @@index([date_debut, date_fin])
+  @@index([est_actif])
+  @@map("indisponibilites")
+}
+
+// ============================================================
+// PAIEMENTS
+// ============================================================
+
+model Paiement {
+  id String @id @default(uuid()) @db.Uuid
+
+  // Unique : au maximum un paiement intÃ©gral par rÃ©servation.
+  reservation_id String @unique @db.Uuid
+  enregistre_par_id String @db.Uuid
+
+  montant Decimal @db.Decimal(14, 0)
+  mode    ModePaiement    @default(SUR_PLACE)
+  methode MethodePaiement
+  statut  StatutPaiement  @default(REUSSI)
+
+  reference     String?  @unique @db.VarChar(150)
+  date_paiement DateTime @default(now())
+  date_creation DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  reservation  Reservation @relation(fields: [reservation_id], references: [id], onDelete: Restrict)
+  enregistreur  Utilisateur @relation("EnregistreurPaiement", fields: [enregistre_par_id], references: [id], onDelete: Restrict)
+
+  @@index([enregistre_par_id])
+  @@index([statut])
+  @@index([date_paiement])
+  @@map("paiements")
+}
+
+// ============================================================
+// AVIS, NOTIFICATIONS ET FAVORIS
+// ============================================================
+
+model Avis {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  coiffeur_id    String @db.Uuid
+  reservation_id String @unique @db.Uuid
+
+  note        Int
+  commentaire String? @db.Text
+  statut      StatutAvis @default(EN_ATTENTE)
+
+  date_publication  DateTime?
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  utilisateur Utilisateur    @relation(fields: [utilisateur_id], references: [id], onDelete: Restrict)
+  coiffeur    ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Restrict)
+  reservation Reservation    @relation(fields: [reservation_id], references: [id], onDelete: Restrict)
+
+  @@index([utilisateur_id])
+  @@index([coiffeur_id])
+  @@index([statut])
+  @@index([date_creation])
+  @@map("avis")
+}
+
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  type           TypeNotification
+  titre          String @db.VarChar(150)
+  message        String @db.Text
+  donnees        Json?
+  est_lue        Boolean @default(false)
+  date_lecture   DateTime?
+  date_creation DateTime @default(now())
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@index([utilisateur_id, est_lue])
+  @@index([date_creation])
+  @@index([type])
+  @@map("notifications")
+}
+
+model Favori {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  coiffeur_id    String @db.Uuid
+  date_creation  DateTime @default(now())
+
+  utilisateur Utilisateur    @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+  coiffeur    ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Cascade)
+
+  @@unique([utilisateur_id, coiffeur_id])
+  @@index([utilisateur_id])
+  @@index([coiffeur_id])
+  @@map("favoris")
+}
+
+// ============================================================
+// AUDIT ET HISTORIQUE
+// ============================================================
+
+model JournalAudit {
+  id             String   @id @default(uuid()) @db.Uuid
+  utilisateur_id String?  @db.Uuid
+  action         String   @db.VarChar(100)
+  entite         String   @db.VarChar(100)
+  entite_id      String?  @db.VarChar(100)
+  anciennes_valeurs Json?
+  nouvelles_valeurs Json?
+  adresse_ip     String?  @db.VarChar(45)
+  user_agent     String?  @db.Text
+  date_creation  DateTime @default(now())
+
+  utilisateur Utilisateur? @relation(fields: [utilisateur_id], references: [id], onDelete: SetNull)
+
+  @@index([utilisateur_id])
+  @@index([entite, entite_id])
+  @@index([action])
+  @@index([date_creation])
+  @@map("journal_audit")
+}
+
+model Historique {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  type           TypeHistorique
+  titre          String @db.VarChar(150)
+  description    String? @db.Text
+  entite         String? @db.VarChar(100)
+  entite_id      String? @db.VarChar(100)
+  donnees        Json?
+  date_creation  DateTime @default(now())
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Restrict)
+
+  @@index([utilisateur_id, date_creation])
+  @@index([type])
+  @@index([entite, entite_id])
+  @@map("historiques")
+}
+
+// ============================================================
+// VERIFICATION OTP
+// ============================================================
+
+model VerificationOTP {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  motif          MotifVerificationOTP
+  code_hash      String @db.VarChar(255)
+
+  // Identifiant de contexte (ex. rÃ©servation ou invitation).
+  // Il ne remplace pas une clÃ© Ã©trangÃ¨re mÃ©tier.
+  reference_operation String? @db.VarChar(100)
+
+  date_expiration    DateTime
+  nombre_tentatives  Int      @default(0)
+  est_utilise        Boolean  @default(false)
+  date_utilisation   DateTime?
+  date_creation      DateTime @default(now())
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@index([utilisateur_id, motif, date_creation])
+  @@index([date_expiration])
+  @@map("verifications_otp")
+}
+
+// ============================================================
+// INVITATIONS ET DEMANDES DE RATTACHEMENT DES COIFFEURS
+// ============================================================
+
+model InvitationCoiffeur {
+  id String @id @default(uuid()) @db.Uuid
+
+  salon_id       String @db.Uuid
+  inviteur_id    String @db.Uuid
+  destinataire_id String? @db.Uuid
+
+  telephone_destinataire String @db.VarChar(20)
+  jeton_hash             String @unique @db.VarChar(255)
+  statut                 StatutInvitationCoiffeur @default(EN_ATTENTE)
+
+  date_expiration  DateTime
+  date_acceptation DateTime?
+  date_refus       DateTime?
+  date_confirmation DateTime?
+  date_creation    DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  salon        Salon       @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+  inviteur     Utilisateur @relation("InviteurCoiffeur", fields: [inviteur_id], references: [id], onDelete: Restrict)
+  destinataire Utilisateur? @relation("DestinataireInvitationCoiffeur", fields: [destinataire_id], references: [id], onDelete: SetNull)
+
+  @@index([salon_id, statut])
+  @@index([inviteur_id])
+  @@index([destinataire_id])
+  @@index([telephone_destinataire])
+  @@index([date_expiration])
+  @@map("invitations_coiffeurs")
+}
+
+model DemandeRattachementCoiffeur {
+  id String @id @default(uuid()) @db.Uuid
+
+  utilisateur_id String @db.Uuid
+  salon_id       String @db.Uuid
+  statut         StatutDemandeRattachement @default(EN_ATTENTE)
+
+  message           String?  @db.Text
+  date_expiration   DateTime?
+  date_decision     DateTime?
+  motif_decision    String?  @db.Text
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  demandeur Utilisateur @relation("DemandeurRattachement", fields: [utilisateur_id], references: [id], onDelete: Restrict)
+  salon     Salon       @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+
+  @@index([utilisateur_id, statut])
+  @@index([salon_id, statut])
+  @@index([date_expiration])
+  @@map("demandes_rattachement_coiffeurs")
+}
+
+// ============================================================
+// DOSSIER DE VERIFICATION DU SALON ET DOCUMENTS
+// ============================================================
+
+model DossierVerificationSalon {
+  id String @id @default(uuid()) @db.Uuid
+
+  salon_id String @unique @db.Uuid
+
+  statut_identite_responsable  StatutVerification @default(NON_SOUMIS)
+  statut_autorite_responsable  StatutVerification @default(NON_SOUMIS)
+  statut_existence_salon       StatutVerification @default(NON_SOUMIS)
+  statut_localisation_salon    StatutVerification @default(NON_SOUMIS)
+
+  est_complet_techniquement Boolean @default(false)
+  date_soumission            DateTime?
+  date_derniere_verification DateTime?
+  date_creation              DateTime @default(now())
+  date_modification          DateTime @updatedAt
+
+  salon      Salon                       @relation(fields: [salon_id], references: [id], onDelete: Restrict)
+  documents  DocumentJustificatifSalon[]
+
+  @@map("dossiers_verification_salons")
+}
+
+model DocumentJustificatifSalon {
+  id String @id @default(uuid()) @db.Uuid
+
+  dossier_id String @db.Uuid
+
+  // Une clÃ© de groupe permet de conserver plusieurs versions d'un mÃªme justificatif.
+  groupe_document_id String @db.Uuid
+  categorie          CategorieDocumentSalon
+  version            Int @default(1)
+
+  nom_fichier       String @db.VarChar(255)
+  cle_stockage      String @db.VarChar(500)
+  type_mime         String @db.VarChar(100)
+  taille_octets     BigInt
+  statut            StatutDocumentSalon @default(TRANSMIS)
+  motif_refus       String? @db.Text
+  date_transmission DateTime @default(now())
+  date_decision     DateTime?
+
+  dossier DossierVerificationSalon @relation(fields: [dossier_id], references: [id], onDelete: Restrict)
+
+  @@unique([dossier_id, groupe_document_id, version])
+  @@index([dossier_id, categorie, statut])
+  @@index([groupe_document_id])
+  @@map("documents_justificatifs_salons")
+}
+enum StatutTache {
+  A_FAIRE
+  EN_COURS
+  TERMINEE
+}
+
+enum PrioriteTache {
+  HAUTE
+  NORMALE
+  BASSE
+}
+
+model TacheCoiffeur {
+  id             String        @id @default(uuid()) @db.Uuid
+  salon_id       String        @db.Uuid
+  coiffeur_id    String        @db.Uuid
+  createur_id    String        @db.Uuid
+
+  titre          String        @db.VarChar(150)
+  description    String?       @db.Text
+  heure_echeance String        @default("10:00") @db.VarChar(20)
+  priorite       PrioriteTache @default(NORMALE)
+  statut         StatutTache   @default(A_FAIRE)
+
+  date_creation     DateTime @default(now())
+  date_modification DateTime @updatedAt
+
+  salon    Salon          @relation(fields: [salon_id], references: [id], onDelete: Cascade)
+  coiffeur ProfilCoiffeur @relation(fields: [coiffeur_id], references: [id], onDelete: Cascade)
+  createur Utilisateur    @relation("CreateurTache", fields: [createur_id], references: [id], onDelete: Restrict)
+
+  @@index([salon_id])
+  @@index([coiffeur_id])
+  @@index([statut])
+  @@map("taches_coiffeurs")
+}
+
+============================================================
+7. MIGRATIONS
+============================================================
+
+
+
+
+
+
+
+
+
+============================================================
+8. VARIABLES D'ENVIRONNEMENT
+============================================================
+.env : PRESENT
+DATABASE_URL
+PORT
+NODE_ENV
+JWT_SECRET
+JWT_REFRESH_SECRET
+CORS_ORIGINS
+.env.example : PRESENT
+DATABASE_URL
+PORT
+NODE_ENV
+JWT_SECRET
+JWT_REFRESH_SECRET
+CORS_ORIGINS
+
+============================================================
+9. RECHERCHE TODO / FIXME
+============================================================
+
+
+
+Path
+----
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-config-centralisation-20261210-151817\src\pr
+isma\prisma.service.ts
+C:\Users\ALSENY
+BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-config-centralisation-20261210-151817\src\main.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\.backup-cors-20261210-154934\main.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\prisma\seed-coiffeurs.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\prisma\seed.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\prisma\seed.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\class.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\prisma\prisma.service.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\main.ts
+
+
+
+============================================================
+10. RECHERCHE DES TYPES ANY
+============================================================
+
+Path
+----
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\common\interceptors\response.interceptor.spec.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\class.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\class.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\class.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\class.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\class.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\internal\prismaNamespace.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Avis.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Avis.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Avis.ts
+C:\Users\ALSENY
+BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DemandeRattachementCoiffeur.ts
+C:\Users\ALSENY
+BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DemandeRattachementCoiffeur.ts
+C:\Users\ALSENY
+BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DemandeRattachementCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Disponibilite.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Disponibilite.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Disponibilite.ts
+C:\Users\ALSENY
+BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DocumentJustificatifSalon.ts
+C:\Users\ALSENY
+BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DocumentJustificatifSalon.ts
+C:\Users\ALSENY
+BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DocumentJustificatifSalon.ts
+C:\Users\ALSENY
+BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DossierVerificationSalon.ts
+C:\Users\ALSENY
+BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DossierVerificationSalon.ts
+C:\Users\ALSENY
+BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\DossierVerificationSalon.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Favori.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Favori.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Favori.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Historique.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Historique.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Historique.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Indisponibilite.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Indisponibilite.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Indisponibilite.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\InvitationCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\InvitationCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\InvitationCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\JournalAudit.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\JournalAudit.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\JournalAudit.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Notification.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Notification.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Notification.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Paiement.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Paiement.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Paiement.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Prestation.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Prestation.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Prestation.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\ProfilCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\ProfilCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\ProfilCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Reservation.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Reservation.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Reservation.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Role.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Role.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Role.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Salon.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Salon.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Salon.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\TacheCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\TacheCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\TacheCoiffeur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Utilisateur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Utilisateur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\Utilisateur.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\UtilisateurRole.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\UtilisateurRole.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\UtilisateurRole.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\VerificationOTP.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\VerificationOTP.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\generated\prisma\models\VerificationOTP.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\app.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\app.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\app.module.ts
+C:\Users\ALSENY BARRY\Desktop\Projet-BarderBook\barberbook_backend\src\app.module.ts
+
+
+
+============================================================
+11. COMPILATION TYPESCRIPT
+============================================================
+
+
+============================================================
+12. VALIDATION PRISMA
+============================================================
+
+
+============================================================
+13. STATUT DES MIGRATIONS
+============================================================
+
+
+============================================================
+14. BUILD NESTJS
+============================================================
+
+
+============================================================
+15. TESTS BACKEND
+============================================================
+
+
+============================================================
+16. LINT
+============================================================
+
+
+============================================================
+AUDIT BACKEND TERMINE
+============================================================
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261225110315
+**********************

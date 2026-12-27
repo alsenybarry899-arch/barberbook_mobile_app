@@ -1,0 +1,2918 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/theme/app_colors.dart';
+import '../../../../core/network/api_exceptions.dart';
+import '../../../../core/utils/responsive.dart';
+import '../../../../core/widgets/decorations/barber_gold_waves.dart';
+import '../../../../core/widgets/feedback/app_snackbar.dart';
+import '../../data/models/rattachement_models.dart';
+import '../../data/repositories/rattachements_repository.dart';
+
+enum _ModeVue { responsable, candidat }
+
+enum _OngletResponsable { demandes, invitations }
+
+class RattachementsPage extends StatefulWidget {
+  const RattachementsPage({super.key});
+
+  @override
+  State<RattachementsPage> createState() => _RattachementsPageState();
+}
+
+class _RattachementsPageState extends State<RattachementsPage> {
+  final RattachementsRepository _repository = RattachementsRepository();
+  final TextEditingController _messageController = TextEditingController();
+
+  static const Color _bgDark = Color(0xFF061326);
+  static const Color _topBarBg = Color(0xFF071427);
+  static const Color _lightBg = Color(0xFFF5F6F8);
+  static const Color _navyText = Color(0xFF0E1E36);
+  static const Color _navyCard = Color(0xFF0B1930);
+  static const Color _mutedText = Color(0xFF64748B);
+  static const Color _textMuted = Color(0xFFC4D0E2);
+  static const Color _gold = Color(0xFFF4C852);
+  static const Color _goldBorder = Color(0xFFD7AE68);
+
+  bool _chargement = true;
+  bool _actionEnCours = false;
+  bool _estResponsableOuAdmin = false;
+
+  _ModeVue _modeVue = _ModeVue.candidat;
+  _OngletResponsable _ongletResponsable = _OngletResponsable.demandes;
+
+  SalonResume? _salon;
+  String? _erreur;
+
+  List<DemandeRattachementModel> _demandesSalon = const [];
+  List<InvitationCoiffeurModel> _invitationsSalon = const [];
+  List<DemandeRattachementModel> _mesDemandes = const [];
+  List<InvitationCoiffeurModel> _mesInvitations = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _initialiser();
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initialiser() async {
+    setState(() {
+      _chargement = true;
+      _erreur = null;
+    });
+
+    try {
+      final profil = await _repository.recupererProfil();
+      final rolesRaw = profil['roles'];
+      final roles = rolesRaw is List
+          ? rolesRaw.map((e) => e.toString().toUpperCase()).toList()
+          : <String>[];
+
+      final estResp = roles.contains('PROPRIETAIRE_SALON') ||
+          roles.contains('ADMINISTRATEUR_SYSTEME');
+      final salon = await _repository.recupererSalonPrincipal();
+
+      _estResponsableOuAdmin = estResp;
+      _modeVue = estResp ? _ModeVue.responsable : _ModeVue.candidat;
+      _salon = salon;
+
+      await _rechargerDonnees();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _erreur = e.message;
+        _chargement = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _erreur = 'Impossible de charger les rattachements.';
+        _chargement = false;
+      });
+    }
+  }
+
+  Future<void> _rechargerDonnees() async {
+    try {
+      final mesDemandes = await _repository.mesDemandes();
+      final mesInvitations = await _repository.mesInvitations();
+
+      List<DemandeRattachementModel> demandesSalon = const [];
+      List<InvitationCoiffeurModel> invitationsSalon = const [];
+
+      if (_estResponsableOuAdmin && _salon != null) {
+        demandesSalon = await _repository.listerDemandesSalon(_salon!.id);
+        invitationsSalon =
+            await _repository.listerInvitationsSalon(_salon!.id);
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _mesDemandes = mesDemandes;
+        _mesInvitations = mesInvitations;
+        _demandesSalon = demandesSalon;
+        _invitationsSalon = invitationsSalon;
+        _chargement = false;
+        _erreur = null;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _erreur = e.message;
+        _chargement = false;
+      });
+    }
+  }
+
+  String _formatDate(DateTime? date) {
+    if (date == null) return 'Récemment';
+    final j = date.day.toString().padLeft(2, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final h = date.hour.toString().padLeft(2, '0');
+    final min = date.minute.toString().padLeft(2, '0');
+    return '$j/$m/${date.year} · $h:$min';
+  }
+
+  String _formatExpiration(DateTime? date) {
+    if (date == null) return 'Valable 7 jours';
+    final diff = date.difference(DateTime.now());
+    if (diff.isNegative) return 'Expirée';
+    if (diff.inDays >= 1) return 'Expire dans ${diff.inDays} j';
+    return 'Expire dans ${diff.inHours.clamp(1, 24)} h';
+  }
+
+  // ==========================================================
+  // OTP & ACTIONS
+  // ==========================================================
+
+  Future<bool> _assurerTelephoneVerifie(String motif) async {
+    try {
+      final dejaVerifie = await _repository.verifierTelephoneVerifie();
+      if (dejaVerifie) return true;
+    } catch (_) {
+      // Ouverture du dialogue OTP par sécurité
+    }
+    if (!mounted) return false;
+    return await _ouvrirDialogueOtp(motif);
+  }
+
+  Future<bool> _ouvrirDialogueOtp(String motif) async {
+    String? codeTest;
+    bool envoiInitial = true;
+    bool verification = false;
+    String? erreurOtp;
+    final codeController = TextEditingController();
+
+    final resultat = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            if (envoiInitial) {
+              envoiInitial = false;
+              _repository.demanderOtp(motif).then((code) {
+                if (ctx.mounted) {
+                  setModalState(() => codeTest = code);
+                }
+              }).catchError((Object e) {
+                if (ctx.mounted) {
+                  setModalState(() => erreurOtp = e.toString());
+                }
+              });
+            }
+
+            return Dialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+                side: BorderSide(color: _goldBorder.withValues(alpha: 0.6)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: _navyCard,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.verified_user_rounded,
+                            color: _gold,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Vérification OTP requise',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: _navyText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Confirmez votre numéro de téléphone par code SMS avant de poursuivre.',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        color: _mutedText,
+                        height: 1.4,
+                      ),
+                    ),
+                    if (codeTest != null && codeTest!.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFFBEB),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFFDE68A)),
+                        ),
+                        child: Text(
+                          'Code de test (dev) : $codeTest',
+                          style: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFB45309),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (erreurOtp != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        erreurOtp!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.erreur,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: codeController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      decoration: InputDecoration(
+                        labelText: 'Code OTP (6 chiffres)',
+                        counterText: '',
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFCBD5E1)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: _goldBorder,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: verification
+                                ? null
+                                : () => Navigator.of(dialogContext).pop(false),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: _navyText,
+                              side: const BorderSide(color: Color(0xFFCBD5E1)),
+                              shape: const StadiumBorder(),
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            child: const Text(
+                              'Annuler',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildGoldActionButton(
+                            label: 'Vérifier',
+                            loading: verification,
+                            onTap: verification
+                                ? null
+                                : () async {
+                                    final code = codeController.text.trim();
+                                    if (code.length < 4) {
+                                      setModalState(() => erreurOtp =
+                                          'Saisissez le code reçu par SMS.');
+                                      return;
+                                    }
+                                    setModalState(() {
+                                      verification = true;
+                                      erreurOtp = null;
+                                    });
+                                    try {
+                                      await _repository.verifierOtp(
+                                        motif: motif,
+                                        code: code,
+                                      );
+                                      if (dialogContext.mounted) {
+                                        Navigator.of(dialogContext).pop(true);
+                                      }
+                                    } on ApiException catch (e) {
+                                      if (ctx.mounted) {
+                                        setModalState(() {
+                                          verification = false;
+                                          erreurOtp = e.message;
+                                        });
+                                      }
+                                    }
+                                  },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    codeController.dispose();
+    return resultat == true;
+  }
+
+  Future<void> _ouvrirDialogueInvitation() async {
+    if (_salon == null) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Aucun salon actif trouvé.',
+        type: SnackBarType.error,
+      );
+      return;
+    }
+
+    final telController = TextEditingController(text: '+224');
+    bool enCours = false;
+    String? erreurForm;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Dialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22),
+                side: BorderSide(color: _goldBorder.withValues(alpha: 0.6)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Inviter un coiffeur',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w700,
+                            color: _navyText,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(dialogContext).pop(),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: _mutedText,
+                            size: 20,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      'Un jeton chiffré (valable 7 jours) sera généré pour ${_salon!.nom}.',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        color: _mutedText,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: telController,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: 'Téléphone du coiffeur (+224...)',
+                        prefixIcon: const Icon(
+                          Icons.phone_rounded,
+                          color: _goldBorder,
+                        ),
+                        filled: true,
+                        fillColor: const Color(0xFFF8FAFC),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFCBD5E1)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: _goldBorder,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (erreurForm != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        erreurForm!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.erreur,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: enCours
+                                ? null
+                                : () => Navigator.of(dialogContext).pop(),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: _navyText,
+                              side: const BorderSide(color: Color(0xFFCBD5E1)),
+                              shape: const StadiumBorder(),
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            child: const Text(
+                              'Annuler',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildGoldActionButton(
+                            label: 'Envoyer',
+                            loading: enCours,
+                            onTap: enCours
+                                ? null
+                                : () async {
+                                    setModalState(() {
+                                      enCours = true;
+                                      erreurForm = null;
+                                    });
+                                    try {
+                                      final inv =
+                                          await _repository.inviterCoiffeur(
+                                        salonId: _salon!.id,
+                                        telephoneDestinataire:
+                                            telController.text.trim(),
+                                      );
+                                      if (dialogContext.mounted) {
+                                        Navigator.of(dialogContext).pop();
+                                      }
+                                      if (!mounted) return;
+                                      setState(() {
+                                        _ongletResponsable =
+                                            _OngletResponsable.invitations;
+                                      });
+                                      await _rechargerDonnees();
+                                      if (!mounted) return;
+                                      if (inv.jetonTest != null &&
+                                          inv.jetonTest!.isNotEmpty) {
+                                        await _afficherJetonTest(
+                                          inv.jetonTest!,
+                                        );
+                                      } else {
+                                        AppSnackBar.show(
+                                          context: context,
+                                          message:
+                                              'Invitation envoyée à ${inv.telephoneDestinataire}.',
+                                          type: SnackBarType.success,
+                                        );
+                                      }
+                                    } on ApiException catch (e) {
+                                      if (ctx.mounted) {
+                                        setModalState(() {
+                                          enCours = false;
+                                          erreurForm = e.message;
+                                        });
+                                      }
+                                    }
+                                  },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    telController.dispose();
+  }
+
+  Future<void> _afficherJetonTest(String jeton) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: _goldBorder.withValues(alpha: 0.6)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Invitation créée (dev)',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w700,
+                  color: _navyText,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Copiez ce jeton de test pour accepter l’invitation depuis le compte du coiffeur :',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  color: _mutedText,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: SelectableText(
+                  jeton,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: _navyText,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: jeton));
+                        AppSnackBar.show(
+                          context: context,
+                          message: 'Jeton copié.',
+                          type: SnackBarType.success,
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _navyText,
+                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: const Icon(Icons.copy_rounded, size: 16),
+                      label: const Text('Copier'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildGoldActionButton(
+                      label: 'Fermer',
+                      onTap: () => Navigator.of(dialogContext).pop(),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _ouvrirDialogueDecision(
+    DemandeRattachementModel demande,
+    String action,
+  ) async {
+    final motifController = TextEditingController();
+    final accepter = action == 'ACCEPTEE';
+
+    final confirmer = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: _goldBorder.withValues(alpha: 0.6)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                accepter ? 'Accepter ce coiffeur ?' : 'Refuser cette demande ?',
+                style: const TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w700,
+                  color: _navyText,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${demande.demandeurNom} (${demande.demandeurTelephone}) '
+                '${accepter ? 'recevra le rôle COIFFEUR dans votre salon.' : 'sera notifié de votre décision.'}',
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  color: _mutedText,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: motifController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: 'Motif (optionnel)',
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: _goldBorder,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _navyText,
+                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('Annuler'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accepter
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFDC2626),
+                        foregroundColor: Colors.white,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: const Text(
+                        'Confirmer',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final motif = motifController.text.trim();
+    motifController.dispose();
+
+    if (confirmer != true) return;
+
+    setState(() => _actionEnCours = true);
+    try {
+      await _repository.deciderDemande(
+        demandeId: demande.id,
+        statut: action,
+        motifDecision: motif.isEmpty ? null : motif,
+      );
+      await _rechargerDonnees();
+      if (!mounted) return;
+      AppSnackBar.show(
+        context: context,
+        message: accepter
+            ? '${demande.demandeurNom} a reçu le rôle COIFFEUR dans votre salon.'
+            : 'Demande de ${demande.demandeurNom} refusée.',
+        type: accepter ? SnackBarType.success : SnackBarType.info,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      AppSnackBar.show(
+        context: context,
+        message: e.message,
+        type: SnackBarType.error,
+      );
+    } finally {
+      if (mounted) setState(() => _actionEnCours = false);
+    }
+  }
+
+  Future<void> _envoyerDemandeSpontanee() async {
+    if (_salon == null) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Aucun salon disponible.',
+        type: SnackBarType.error,
+      );
+      return;
+    }
+
+    final msg = _messageController.text.trim();
+    if (msg.length < 10) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Décrivez votre expérience (10 caractères minimum).',
+        type: SnackBarType.warning,
+      );
+      return;
+    }
+
+    final otpOk = await _assurerTelephoneVerifie('DEMANDE_RATTACHEMENT');
+    if (!otpOk) return;
+
+    setState(() => _actionEnCours = true);
+    try {
+      await _repository.creerDemande(salonId: _salon!.id, message: msg);
+      _messageController.clear();
+      await _rechargerDonnees();
+      if (!mounted) return;
+      AppSnackBar.show(
+        context: context,
+        message:
+            'Téléphone vérifié par OTP. Votre demande a été envoyée au salon.',
+        type: SnackBarType.success,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      AppSnackBar.show(
+        context: context,
+        message: e.message,
+        type: SnackBarType.error,
+      );
+    } finally {
+      if (mounted) setState(() => _actionEnCours = false);
+    }
+  }
+
+  Future<void> _ouvrirDialogueAccepterInvitation() async {
+    final jetonController = TextEditingController();
+    final confirmer = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: _goldBorder.withValues(alpha: 0.6)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Accepter une invitation',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w700,
+                  color: _navyText,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Collez le jeton reçu du responsable du salon. Une vérification OTP sera demandée.',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  color: _mutedText,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: jetonController,
+                decoration: InputDecoration(
+                  labelText: 'Jeton d’invitation',
+                  prefixIcon: const Icon(Icons.key_rounded, color: _goldBorder),
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: _goldBorder,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _navyText,
+                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text('Annuler'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildGoldActionButton(
+                      label: 'Valider',
+                      onTap: () => Navigator.of(dialogContext).pop(true),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final jeton = jetonController.text.trim();
+    jetonController.dispose();
+
+    if (confirmer != true || jeton.isEmpty) return;
+
+    final otpOk = await _assurerTelephoneVerifie('ACCEPTATION_INVITATION');
+    if (!otpOk) return;
+
+    setState(() => _actionEnCours = true);
+    try {
+      await _repository.accepterInvitation(jeton);
+      await _rechargerDonnees();
+      if (!mounted) return;
+      AppSnackBar.show(
+        context: context,
+        message: 'Invitation acceptée ! Vous êtes désormais COIFFEUR.',
+        type: SnackBarType.success,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      AppSnackBar.show(
+        context: context,
+        message: e.message,
+        type: SnackBarType.error,
+      );
+    } finally {
+      if (mounted) setState(() => _actionEnCours = false);
+    }
+  }
+
+  // ==========================================================
+  // BUILD
+  // ==========================================================
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double width = constraints.maxWidth;
+        final double height = constraints.maxHeight;
+
+        if (width < 220 || height < 200) {
+          return const Scaffold(
+            backgroundColor: _bgDark,
+            body: SizedBox.expand(),
+          );
+        }
+
+        final bool isDesktop = Responsive.isDesktop(width) && width >= height;
+        final bool isTablet = Responsive.isTablet(width);
+        final double maxContent = isDesktop ? 1160 : (isTablet ? 720 : width);
+        final double hPad = isDesktop ? 32 : (isTablet ? 24 : 16);
+
+        return Scaffold(
+          backgroundColor: _bgDark,
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                _buildTopBar(isDesktop, isTablet, maxContent, hPad),
+                Expanded(
+                  child: Container(
+                    color: _lightBg,
+                    child: _chargement
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: _goldBorder,
+                            ),
+                          )
+                        : _erreur != null
+                            ? _buildErrorState()
+                            : RefreshIndicator(
+                                color: _goldBorder,
+                                onRefresh: _rechargerDonnees,
+                                child: SingleChildScrollView(
+                                  physics:
+                                      const AlwaysScrollableScrollPhysics(),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _buildDarkHeroZone(
+                                        isDesktop,
+                                        isTablet,
+                                        maxContent,
+                                        hPad,
+                                      ),
+                                      _buildLightSheet(
+                                        isDesktop,
+                                        isTablet,
+                                        maxContent,
+                                        hPad,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                  ),
+                ),
+                if (!isDesktop) _buildBottomNavBar(),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE6ECF5)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                color: AppColors.erreur,
+                size: 42,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _erreur!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: _navyText,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildGoldActionButton(
+                label: 'Réessayer',
+                onTap: _initialiser,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- Top Bar ---
+
+  Widget _buildTopBar(
+    bool isDesktop,
+    bool isTablet,
+    double maxContent,
+    double hPad,
+  ) {
+    final bool afficherInviter =
+        _estResponsableOuAdmin && _modeVue == _ModeVue.responsable;
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: _topBarBg,
+        border: Border(
+          bottom: BorderSide(color: _goldBorder.withValues(alpha: 0.25)),
+        ),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxContent),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: hPad,
+              vertical: isDesktop ? 12 : (isTablet ? 10 : 8),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => context.pop(),
+                        borderRadius: BorderRadius.circular(999),
+                        child: Ink(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: _navyCard,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFF2B4263)),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_back_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Image.asset(
+                      'assets/logos/barberbook_logo.png',
+                      height: isDesktop ? 44 : 36,
+                      fit: BoxFit.contain,
+                    ),
+                  ],
+                ),
+                if (isDesktop)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _desktopNavLink(
+                        'Accueil',
+                        onTap: () => context.go('/espace-client'),
+                      ),
+                      _desktopNavLink(
+                        'Prestations',
+                        onTap: () => context.push('/prestations'),
+                      ),
+                      _desktopNavLink(
+                        'Coiffeurs',
+                        onTap: () => context.push('/coiffeurs'),
+                      ),
+                      _desktopNavLink(
+                        'Rattachements',
+                        active: true,
+                        onTap: () {},
+                      ),
+                      _desktopNavLink(
+                        'Compte',
+                        onTap: () => context.push('/profil'),
+                      ),
+                    ],
+                  ),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _actionEnCours
+                        ? null
+                        : (afficherInviter
+                            ? _ouvrirDialogueInvitation
+                            : _ouvrirDialogueAccepterInvitation),
+                    borderRadius: BorderRadius.circular(999),
+                    child: Ink(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0xFFFAE08A),
+                            Color(0xFFF1BE43),
+                            Color(0xFFD4931E),
+                          ],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _gold.withValues(alpha: 0.30),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            afficherInviter
+                                ? Icons.mail_outline_rounded
+                                : Icons.key_rounded,
+                            size: 14,
+                            color: const Color(0xFF0A1526),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            afficherInviter ? 'Inviter' : 'Jeton',
+                            style: const TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0A1526),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _desktopNavLink(
+    String label, {
+    bool active = false,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 13.5,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+              color: active ? _gold : _textMuted,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- Dark Hero Zone + Gold Wave + 3 KPIs ---
+
+  Widget _buildDarkHeroZone(
+    bool isDesktop,
+    bool isTablet,
+    double maxContent,
+    double hPad,
+  ) {
+    final bool estResp = _modeVue == _ModeVue.responsable;
+    final int kpiAttente = estResp
+        ? _demandesSalon.where((d) => d.statut == 'EN_ATTENTE').length
+        : _mesDemandes.where((d) => d.statut == 'EN_ATTENTE').length;
+    final int kpiInvitations = estResp
+        ? _invitationsSalon.where((i) => i.statut == 'EN_ATTENTE').length
+        : _mesInvitations.where((i) => i.statut == 'EN_ATTENTE').length;
+    final int kpiValidees = estResp
+        ? _demandesSalon.where((d) => d.statut == 'ACCEPTEE').length +
+            _invitationsSalon.where((i) => i.statut == 'ACCEPTEE').length
+        : _mesDemandes.where((d) => d.statut == 'ACCEPTEE').length +
+            _mesInvitations.where((i) => i.statut == 'ACCEPTEE').length;
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(-0.5, -0.65),
+          radius: 1.4,
+          colors: [Color(0xFF132642), Color(0xFF071427), Color(0xFF050E1D)],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRect(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/images/accueil_hero_barber.png',
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0.52, -0.50),
+                    errorBuilder: (_, _, _) => Container(color: _bgDark),
+                  ),
+                ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          _bgDark.withValues(alpha: 0.97),
+                          _topBarBg.withValues(alpha: 0.92),
+                          const Color(0xFF09182E).withValues(alpha: 0.52),
+                          const Color(0xFF09182E).withValues(alpha: 0.22),
+                        ],
+                        stops: const [0.0, 0.48, 0.78, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: maxContent),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        hPad,
+                        isDesktop ? 28 : (isTablet ? 22 : 18),
+                        hPad,
+                        isDesktop ? 52 : (isTablet ? 46 : 42),
+                      ),
+                      child: isDesktop
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  child: _buildHeroTitleBlock(true),
+                                ),
+                                if (_estResponsableOuAdmin) ...[
+                                  const SizedBox(width: 24),
+                                  _buildRoleToggle(),
+                                ],
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildHeroTitleBlock(false),
+                                if (_estResponsableOuAdmin) ...[
+                                  const SizedBox(height: 12),
+                                  _buildRoleToggle(),
+                                ],
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: isDesktop ? 58 : 44,
+                  child: IgnorePointer(
+                    child: CustomPaint(painter: _GoldWavePainter()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // KPI Strip
+          Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxContent),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  hPad,
+                  isDesktop ? 10 : 8,
+                  hPad,
+                  isDesktop ? 22 : 16,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildKpiCard(
+                        value: '$kpiAttente',
+                        label: 'Demandes en attente',
+                        valueColor: _gold,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildKpiCard(
+                        value: '$kpiInvitations',
+                        label: 'Invitations actives',
+                        valueColor: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildKpiCard(
+                        value: '$kpiValidees',
+                        label: 'Validées',
+                        valueColor: const Color(0xFF4ADE80),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroTitleBlock(bool isDesktop) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+          decoration: BoxDecoration(
+            color: _gold.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: _gold.withValues(alpha: 0.55)),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.verified_user_rounded, size: 12, color: _gold),
+              SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  'Vérification OTP obligatoire · 1 salon actif max',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: _gold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        RichText(
+          text: TextSpan(
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: isDesktop ? 30 : 22,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+            ),
+            children: const [
+              TextSpan(
+                text: 'Invitations & ',
+                style: TextStyle(color: Colors.white),
+              ),
+              TextSpan(
+                text: 'rattachements',
+                style: TextStyle(color: _gold),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Recrutez vos coiffeurs par invitation ou validez les demandes spontanées.',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: isDesktop ? 13.5 : 12,
+            color: const Color(0xFFDCE5F2),
+            height: 1.35,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRoleToggle() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: _bgDark.withValues(alpha: 0.90),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: _goldBorder.withValues(alpha: 0.40)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildToggleChip(
+            label: 'Responsable',
+            icon: Icons.workspace_premium_rounded,
+            active: _modeVue == _ModeVue.responsable,
+            onTap: () => setState(() => _modeVue = _ModeVue.responsable),
+          ),
+          _buildToggleChip(
+            label: 'Candidat',
+            icon: Icons.person_add_alt_1_rounded,
+            active: _modeVue == _ModeVue.candidat,
+            onTap: () => setState(() => _modeVue = _ModeVue.candidat),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildToggleChip({
+    required String label,
+    required IconData icon,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: active
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFFAE08A),
+                      Color(0xFFF1BE43),
+                      Color(0xFFD4931E),
+                    ],
+                  )
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 13.5,
+                color: active ? const Color(0xFF0A1526) : _textMuted,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: active ? const Color(0xFF0A1526) : _textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildKpiCard({
+    required String value,
+    required String label,
+    required Color valueColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF2B4263)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF162B4D), Color(0xFF0C1B33)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.28),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: valueColor,
+              height: 1.1,
+            ),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 10.5,
+                color: Color(0xFFC8D4E6),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Light Sheet ---
+
+  Widget _buildLightSheet(
+    bool isDesktop,
+    bool isTablet,
+    double maxContent,
+    double hPad,
+  ) {
+    return Container(
+      color: const Color(0xFF050E1D),
+      child: Container(
+        decoration: BoxDecoration(
+          color: _lightBg,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(isDesktop ? 34 : 28),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.26),
+              blurRadius: 24,
+              offset: const Offset(0, -8),
+            ),
+          ],
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxContent),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                hPad,
+                isDesktop ? 26 : 20,
+                hPad,
+                isDesktop ? 40 : 28,
+              ),
+              child: _modeVue == _ModeVue.responsable
+                  ? _buildResponsableSection(isDesktop)
+                  : _buildCandidatSection(isDesktop),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- Responsable Section ---
+
+  Widget _buildResponsableSection(bool isDesktop) {
+    final bool tabDemandes =
+        _ongletResponsable == _OngletResponsable.demandes;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Pill Sub Tabs
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildSubTabPill(
+                label: 'Demandes reçues (${_demandesSalon.length})',
+                active: tabDemandes,
+                onTap: () => setState(
+                  () => _ongletResponsable = _OngletResponsable.demandes,
+                ),
+              ),
+              _buildSubTabPill(
+                label: 'Invitations envoyées (${_invitationsSalon.length})',
+                active: !tabDemandes,
+                onTap: () => setState(
+                  () => _ongletResponsable = _OngletResponsable.invitations,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        if (tabDemandes) ...[
+          if (_demandesSalon.isEmpty)
+            _buildEmptyCard(
+              icon: Icons.inbox_outlined,
+              title: 'Aucune demande reçue',
+              subtitle:
+                  'Les candidatures spontanées des coiffeurs apparaîtront ici.',
+            )
+          else
+            _buildResponsiveCardGrid(
+              isDesktop: isDesktop,
+              children: _demandesSalon
+                  .map(_buildDemandeCardResponsable)
+                  .toList(growable: false),
+            ),
+        ] else ...[
+          if (_invitationsSalon.isEmpty)
+            _buildEmptyCard(
+              icon: Icons.mail_outline_rounded,
+              title: 'Aucune invitation envoyée',
+              subtitle:
+                  'Appuyez sur « Inviter » en haut pour générer une invitation.',
+            )
+          else
+            _buildResponsiveCardGrid(
+              isDesktop: isDesktop,
+              children: _invitationsSalon
+                  .map(_buildInvitationCardResponsable)
+                  .toList(growable: false),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSubTabPill({
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: active ? _navyCard : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: active ? _gold : _mutedText,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- Candidat Section ---
+
+  Widget _buildCandidatSection(bool isDesktop) {
+    final Widget demandeCard = _buildSpontaneousRequestCard();
+    final Widget invitationsCard = _buildReceivedInvitationsPanel();
+    final Widget sentDemandesCard = _buildSentRequestsPanel();
+
+    if (isDesktop) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: demandeCard),
+              const SizedBox(width: 16),
+              Expanded(child: invitationsCard),
+            ],
+          ),
+          const SizedBox(height: 16),
+          sentDemandesCard,
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        demandeCard,
+        const SizedBox(height: 16),
+        invitationsCard,
+        const SizedBox(height: 16),
+        sentDemandesCard,
+      ],
+    );
+  }
+
+  Widget _buildSpontaneousRequestCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _goldBorder.withValues(alpha: 0.65)),
+        boxShadow: [
+          BoxShadow(
+            color: _navyText.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: _navyCard,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.send_rounded,
+                  color: _gold,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Demande spontanée',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: _navyText,
+                      ),
+                    ),
+                    Text(
+                      _salon?.libelleComplet ??
+                          'Salon BarberBook · Kaloum, Conakry',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        color: _mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          RichText(
+            text: const TextSpan(
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                color: Color(0xFF475569),
+                height: 1.45,
+              ),
+              children: [
+                TextSpan(
+                  text:
+                      'Un seul rattachement actif est autorisé à la fois. Une ',
+                ),
+                TextSpan(
+                  text: 'vérification OTP',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: _navyText,
+                  ),
+                ),
+                TextSpan(
+                  text: ' par SMS sera demandée avant l’envoi.',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _messageController,
+            maxLines: 3,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              color: _navyText,
+            ),
+            decoration: InputDecoration(
+              hintText:
+                  'Présentez brièvement votre expérience (dégradé, barbe, disponibilité...)',
+              hintStyle: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                color: Color(0xFF94A3B8),
+              ),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.all(14),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: _goldBorder,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          _buildGoldActionButton(
+            label: 'Vérifier par OTP et envoyer',
+            icon: Icons.verified_user_rounded,
+            loading: _actionEnCours,
+            onTap: _actionEnCours ? null : _envoyerDemandeSpontanee,
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed:
+                _actionEnCours ? null : _ouvrirDialogueAccepterInvitation,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _navyText,
+              side: const BorderSide(color: Color(0xFFCBD5E1)),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+            icon: const Icon(Icons.key_rounded, size: 16, color: _goldBorder),
+            label: const Text(
+              'J’ai un jeton d’invitation',
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReceivedInvitationsPanel() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE6ECF5)),
+        boxShadow: [
+          BoxShadow(
+            color: _navyText.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: _navyCard,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.how_to_reg_rounded,
+                  color: _gold,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mes invitations reçues',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: _navyText,
+                      ),
+                    ),
+                    Text(
+                      'Confirmez votre numéro pour rejoindre l’équipe',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        color: _mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (_mesInvitations.isEmpty)
+            _buildEmptyInline(
+              icon: Icons.mark_email_unread_outlined,
+              title: 'Aucune invitation reçue',
+              subtitle:
+                  'Lorsqu’un salon vous invite, elle apparaîtra ici avec son statut.',
+            )
+          else
+            ..._mesInvitations.map((inv) {
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            inv.salon?.libelleComplet ?? 'Salon BarberBook',
+                            style: const TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: _navyText,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildStatutBadge(inv.statut),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${inv.inviteurNom != null ? 'Invité par ${inv.inviteurNom} · ' : ''}${_formatExpiration(inv.dateExpiration)}',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        color: _mutedText,
+                      ),
+                    ),
+                    if (inv.statut == 'EN_ATTENTE') ...[
+                      const SizedBox(height: 10),
+                      ElevatedButton.icon(
+                        onPressed: _actionEnCours
+                            ? null
+                            : _ouvrirDialogueAccepterInvitation,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _navyCard,
+                          foregroundColor: _gold,
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                        ),
+                        icon: const Icon(Icons.verified_user_rounded, size: 15),
+                        label: const Text(
+                          'Accepter (OTP)',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSentRequestsPanel() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE6ECF5)),
+        boxShadow: [
+          BoxShadow(
+            color: _navyText.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: _navyCard,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.assignment_turned_in_rounded,
+                  color: _gold,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mes demandes envoyées',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: _navyText,
+                      ),
+                    ),
+                    Text(
+                      'Suivez l’avancement de vos candidatures',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        color: _mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (_mesDemandes.isEmpty)
+            _buildEmptyInline(
+              icon: Icons.send_outlined,
+              title: 'Aucune demande envoyée',
+              subtitle:
+                  'Utilisez le formulaire ci-dessus pour postuler auprès du salon.',
+            )
+          else
+            ..._mesDemandes.map((d) {
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            d.salon?.libelleComplet ?? 'Salon BarberBook',
+                            style: const TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: _navyText,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildStatutBadge(d.statut),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _formatDate(d.dateCreation),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        color: Color(0xFF94A3B8),
+                      ),
+                    ),
+                    if (d.message != null && d.message!.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        '« ${d.message} »',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          color: Color(0xFF334155),
+                        ),
+                      ),
+                    ],
+                    if (d.motifDecision != null &&
+                        d.motifDecision!.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Décision : ${d.motifDecision}',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11.5,
+                          fontStyle: FontStyle.italic,
+                          color: _mutedText,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  // --- Responsable Cards ---
+
+  Widget _buildResponsiveCardGrid({
+    required bool isDesktop,
+    required List<Widget> children,
+  }) {
+    if (!isDesktop) {
+      return Column(
+        children: children
+            .map(
+              (c) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: c,
+              ),
+            )
+            .toList(growable: false),
+      );
+    }
+
+    final List<Widget> rows = [];
+    for (int i = 0; i < children.length; i += 2) {
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: children[i]),
+              const SizedBox(width: 14),
+              Expanded(
+                child: i + 1 < children.length
+                    ? children[i + 1]
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Column(children: rows);
+  }
+
+  Widget _buildDemandeCardResponsable(DemandeRattachementModel d) {
+    final bool enAttente = d.statut == 'EN_ATTENTE';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE6ECF5)),
+        boxShadow: [
+          BoxShadow(
+            color: _navyText.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      d.demandeurNom,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: _navyText,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.phone_rounded,
+                          size: 13,
+                          color: Color(0xFFC88A16),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            d.demandeurTelephone,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              color: _mutedText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _formatDate(d.dateCreation),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 10.5,
+                        color: Color(0xFF94A3B8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildStatutBadge(d.statut),
+            ],
+          ),
+          if (d.message != null && d.message!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Text(
+                '« ${d.message} »',
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  color: Color(0xFF334155),
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+          if (d.motifDecision != null && d.motifDecision!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Décision : ${d.motifDecision}',
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11.5,
+                fontStyle: FontStyle.italic,
+                color: _mutedText,
+              ),
+            ),
+          ],
+          if (enAttente) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: _actionEnCours
+                      ? null
+                      : () => _ouvrirDialogueDecision(d, 'ACCEPTEE'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF16A34A),
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                  ),
+                  icon: const Icon(Icons.check_circle_outline, size: 15),
+                  label: const Text(
+                    'Accepter',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _actionEnCours
+                      ? null
+                      : () => _ouvrirDialogueDecision(d, 'REFUSEE'),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFEF2F2),
+                    foregroundColor: const Color(0xFFB91C1C),
+                    side: const BorderSide(color: Color(0xFFFECACA)),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                  ),
+                  icon: const Icon(Icons.cancel_outlined, size: 15),
+                  label: const Text(
+                    'Refuser',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInvitationCardResponsable(InvitationCoiffeurModel inv) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE6ECF5)),
+        boxShadow: [
+          BoxShadow(
+            color: _navyText.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      inv.destinataireNom ?? inv.telephoneDestinataire,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: _navyText,
+                      ),
+                    ),
+                    Text(
+                      inv.destinataireNom != null
+                          ? inv.telephoneDestinataire
+                          : (_salon?.libelleComplet ??
+                              'Salon BarberBook · Kaloum'),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        color: _mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildStatutBadge(inv.statut),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.only(top: 8),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.schedule_rounded,
+                      size: 13,
+                      color: Color(0xFFC88A16),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _formatExpiration(inv.dateExpiration),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        color: _mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  _formatDate(inv.dateCreation),
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 10.5,
+                    color: Color(0xFF94A3B8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Shared Widgets ---
+
+  Widget _buildGoldActionButton({
+    required String label,
+    IconData? icon,
+    bool loading = false,
+    required VoidCallback? onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFFFAE08A),
+                Color(0xFFF1BE43),
+                Color(0xFFD4931E),
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _gold.withValues(alpha: 0.30),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Center(
+            child: loading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Color(0xFF0A1526),
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(icon, size: 16, color: const Color(0xFF0A1526)),
+                        const SizedBox(width: 7),
+                      ],
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: const TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0A1526),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatutBadge(String statut) {
+    Color bg;
+    Color border;
+    Color text;
+    String label;
+
+    switch (statut) {
+      case 'ACCEPTEE':
+      case 'CONFIRMEE':
+        bg = const Color(0xFFECFDF5);
+        border = const Color(0xFFA7F3D0);
+        text = const Color(0xFF047857);
+        label = 'Acceptée';
+        break;
+      case 'EN_ATTENTE':
+        bg = const Color(0xFFFFFBEB);
+        border = const Color(0xFFFDE68A);
+        text = const Color(0xFFB45309);
+        label = 'En attente';
+        break;
+      default:
+        bg = const Color(0xFFFEF2F2);
+        border = const Color(0xFFFECACA);
+        text = const Color(0xFFB91C1C);
+        label = statut == 'EXPIREE'
+            ? 'Expirée'
+            : (statut == 'ANNULEE' ? 'Annulée' : 'Refusée');
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            color: text,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyInline({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF2F5FA),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 19, color: _goldBorder),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: _navyText,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    color: _mutedText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE6ECF5)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: const BoxDecoration(
+              color: Color(0xFFF2F5FA),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 24, color: _goldBorder),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            style: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: _navyText,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              color: _mutedText,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Bottom Navigation Bar (Mobile / Tablet) ---
+
+  Widget _buildBottomNavBar() {
+    return Container(
+      color: _lightBg,
+      child: SizedBox(
+        height: 76,
+        width: double.infinity,
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              height: 64,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFF071325),
+                border: Border(
+                  top: BorderSide(color: _goldBorder.withValues(alpha: 0.42)),
+                ),
+              ),
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: BarberBottomBarCornerWaves()),
+                  Row(
+                    children: [
+                      _bottomNavItem(
+                        Icons.home_rounded,
+                        'Accueil',
+                        onTap: () => context.go('/espace-client'),
+                      ),
+                      _bottomNavItem(
+                        Icons.content_cut_rounded,
+                        'Prestations',
+                        onTap: () => context.push('/prestations'),
+                      ),
+                      const SizedBox(width: 68),
+                      _bottomNavItem(
+                        Icons.groups_rounded,
+                        'Coiffeurs',
+                        active: true,
+                        onTap: () => context.push('/coiffeurs'),
+                      ),
+                      _bottomNavItem(
+                        Icons.person_outline_rounded,
+                        'Compte',
+                        onTap: () => context.push('/profil'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              top: 0,
+              child: GestureDetector(
+                onTap: () => context.push('/date-heure'),
+                child: Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFFFFF1BD),
+                      width: 1.5,
+                    ),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFFAE08A),
+                        Color(0xFFF1BE43),
+                        Color(0xFFD4931E),
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _gold.withValues(alpha: 0.45),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.edit_calendar_rounded,
+                    color: Color(0xFF0A1526),
+                    size: 25,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bottomNavItem(
+    IconData icon,
+    String label, {
+    bool active = false,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 21, color: active ? _gold : _textMuted),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 10,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: active ? _gold : _textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GoldWavePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+
+    final Paint ribbonPaint = Paint()
+      ..shader = const LinearGradient(
+        colors: [
+          Color(0xFFD7A132),
+          Color(0xFFFCE28D),
+          Color(0xFFC8912B),
+          Color(0xFFFBE08A),
+          Color(0xFFE6B245),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+
+    final Path ribbon = Path()
+      ..moveTo(0, h * 0.29)
+      ..cubicTo(w * 0.15, h * 0.87, w * 0.35, h * 0.98, w * 0.575, h * 0.71)
+      ..cubicTo(w * 0.76, h * 0.47, w * 0.89, h * 0.16, w, h * 0.02)
+      ..lineTo(w, h * 0.27)
+      ..cubicTo(w * 0.88, h * 0.49, w * 0.75, h * 0.76, w * 0.567, h * 0.85)
+      ..cubicTo(w * 0.34, h * 0.98, w * 0.15, h * 0.95, 0, h * 0.53)
+      ..close();
+
+    canvas.drawPath(ribbon, ribbonPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
